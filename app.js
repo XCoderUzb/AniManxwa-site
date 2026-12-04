@@ -12,6 +12,7 @@
   var q = new URLSearchParams(location.search);
   var T = (q.get("t") || "").toLowerCase(), id = q.get("s"), ch = q.get("c");
   id = /^(manga|manhwa|manhua|novella)$/.test(T) && /^[\w\-.%]+$/.test(id || "") ? id : null;
+  if (window.AXP) { T = window.AXP.t; id = window.AXP.s; ch = null; } // SEO sahifa (manhwa/nom/)
   var prof = q.get("p") === "profile";
   var path = id ? T + "/" + id + (ch ? "/" + ch : "") : prof ? "profile" : "";
 
@@ -42,15 +43,17 @@
   if (id || prof) {
     $("home").hidden = true; $("land").hidden = false;
     var nice = id ? decodeURIComponent(id).replace(/-/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : "";
-    $("label").textContent = id ? T.charAt(0).toUpperCase() + T.slice(1) : "Profil";
-    $("title").textContent = id ? nice : A.name;
-    $("sub").textContent = id ? (ch ? ch + "-bob ilovada ochiladi." : "Ilovada ochiladi.") : "Profilingiz ilovada ochiladi.";
+    if (!window.AXP) {
+      $("label").textContent = id ? T.charAt(0).toUpperCase() + T.slice(1) : "Profil";
+      $("title").textContent = id ? nice : A.name;
+      $("sub").textContent = id ? (ch ? ch + "-bob ilovada ochiladi." : "Ilovada ochiladi.") : "Profilingiz ilovada ochiladi.";
+    }
     $("get2").href = dl || "#"; if (!dl) $("get2").hidden = true;
     if (!own && dl) $("get2").textContent = "Yangiliklar kanaliga o'tish";
     var canOpen = android || win || (ios && d.ios);
     if (canOpen) { $("open").hidden = false; $("open").onclick = function (e) { e.preventDefault(); openApp(false); }; }
     $("note").textContent = canOpen ? "Ilova o'rnatilgan bo'lsa, «Ilovada ochish» tugmasini bosing." : "Ilova telefon (Android) va Windows uchun.";
-    if (android && !webview && !location.hash) openApp(true); // brauzer ruxsat bersa, o'zi ochadi
+    if (android && !webview && !location.hash && !window.AXP) openApp(true); // brauzer ruxsat bersa, o'zi ochadi
     return;
   }
 
@@ -68,9 +71,11 @@
   };
   var msg = function (t) { $("msg").textContent = t || ""; };
   function card(m) {
-    var a = document.createElement("a"); a.className = "mc"; a.href = "#";
+    var a = document.createElement("a"); a.className = "mc"; a.href = "/" + String(m.type || "manga").toLowerCase() + "/" + (slug(m.title) || m.id) + "/";
     var p = document.createElement("div"); p.className = "p";
-    var im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; im.src = m.cover || ""; p.appendChild(im);
+    var im = document.createElement("img"); im.loading = "lazy"; im.alt = m.title + " muqovasi";
+    im.onerror = function () { this.remove(); var h = document.createElement("div"); h.className = "ph"; h.textContent = m.title; p.appendChild(h); };
+    im.src = m.cover || ""; p.appendChild(im);
     if (m.age >= 12) { var b = document.createElement("span"); b.className = "b" + (m.age >= 18 ? " x" : ""); b.textContent = m.age + "+"; p.appendChild(b); }
     if (m.fresh) { var n = document.createElement("span"); n.className = "n"; n.textContent = "YANGI BOB"; p.appendChild(n); }
     a.appendChild(p);
@@ -81,7 +86,7 @@
   }
   function showGrid() {
     var l = all.filter(function (m) { return (!gsel || m.genres.indexOf(gsel) > -1) && (!qs || String(m.title).toLowerCase().indexOf(qs) > -1); });
-    var g = $("grid"); g.innerHTML = ""; l.forEach(function (m) { g.appendChild(card(m)); });
+    var g = $("grid"); g.innerHTML = ""; l.forEach(function (m, i) { g.appendChild(card(m)); if (i === 11) adSlot(g); });
     if (all.length) msg(l.length ? "" : "Hech narsa topilmadi");
   }
   function showChips() {
@@ -97,7 +102,7 @@
     c.hidden = false; c.innerHTML = "";
     top.forEach(function (m) {
       var e = document.createElement("div"); e.className = "cc";
-      var im = document.createElement("img"); im.src = m.cover; im.alt = ""; e.appendChild(im);
+      var im = document.createElement("img"); im.alt = m.title + " muqovasi"; im.onerror = function () { e.remove(); carFx(); }; im.src = m.cover; e.appendChild(im);
       var r = document.createElement("span"); r.className = "crt"; r.textContent = "★ " + (m.rating ? m.rating.toFixed(1) : "-"); e.appendChild(r);
       var t = document.createElement("div"); t.className = "ctt"; t.textContent = m.title; e.appendChild(t);
       e.onclick = function () { openCard(String(m.type || "manga").toLowerCase() + "/" + (slug(m.title) || m.id)); };
@@ -122,16 +127,45 @@
   function apply(l) { all = l.sort(function (a, b) { return b.at - a.at; }); showCar(); showChips(); showGrid(); }
 
   // oldingi ro'yxat darrov ko'rinadi (server uxlab qolgan bo'lsa ham)
-  var g0 = $("grid"); for (var i = 0; i < 6; i++) { var sk = document.createElement("div"); sk.className = "sk"; g0.appendChild(sk); }
+  var g0 = $("grid"); if (!g0.children.length) for (var i = 0; i < 6; i++) { var sk = document.createElement("div"); sk.className = "sk"; g0.appendChild(sk); }
   try { var c0 = JSON.parse(localStorage.getItem("axs") || "null"); if (Array.isArray(c0) && c0.length) apply(c0); } catch (e) { }
 
+  // ---- reklama (ilovadagi bilan bir xil, serverdan) ----
+  var ADS = [], AI = 0, adv = {}, api = "";
+  function adEl() {
+    if (!ADS.length) return null;
+    var a = ADS[AI++ % ADS.length];
+    if (!adv[a.id] || Date.now() - adv[a.id] > 6e4) { adv[a.id] = Date.now(); fetch(api + "/api/ad/" + a.id + "/view", { method: "POST" }).catch(function () { }); }
+    var e = document.createElement("div"); e.className = "ad";
+    var ai = document.createElement("div"); ai.className = "ai";
+    var md = document.createElement(a.media === "video" ? "video" : "img"); md.src = a.src;
+    if (a.media === "video") { md.muted = true; md.autoplay = true; md.loop = true; md.setAttribute("playsinline", ""); } else md.alt = a.title || "";
+    ai.appendChild(md); e.appendChild(ai);
+    var at = document.createElement("div"); at.className = "at"; var b = document.createElement("b"); b.textContent = a.title || ""; var s = document.createElement("span"); s.textContent = a.text || ""; at.appendChild(b); at.appendChild(s); e.appendChild(at);
+    var tag = document.createElement("i"); tag.className = "adb"; tag.textContent = "AD"; e.appendChild(tag);
+    e.onclick = function () { fetch(api + "/api/ad/" + a.id + "/click", { method: "POST" }).catch(function () { }); if (a.url) window.open(a.url, "_blank", "noopener"); };
+    return e;
+  }
+  function adSlot(g) { var e = adEl(); if (e) { e.classList.add("full"); g.appendChild(e); } }
+  function loadAds() {
+    fetch(api + "/api/ads").then(function (r) { return r.json(); }).then(function (l) {
+      ADS = (Array.isArray(l) ? l : []).filter(function (a) { return a.kind === "small" && a.src; });
+      var t = $("adtop"); t.innerHTML = ""; var e = adEl(); if (e) t.appendChild(e); showGrid();
+    }).catch(function () { });
+  }
+  if (A.yandex) { // Yandex reklama bloki (config.js dagi yandex ID to'ldirilganda)
+    var yd = document.createElement("div"); yd.id = "yad"; $("home").insertBefore(yd, $("dls"));
+    window.yaContextCb = window.yaContextCb || [];
+    var ys = document.createElement("script"); ys.src = "https://yandex.ru/ads/system/context.js"; ys.async = true; document.head.appendChild(ys);
+    window.yaContextCb.push(function () { Ya.Context.AdvManager.render({ blockId: A.yandex, renderTo: "yad" }); });
+  }
   if (!A.api) { g0.innerHTML = ""; return msg("Sayt hali sozlanmagan: config.js ichida api manzili yo'q."); }
-  var api = A.api.replace(/\/+$/, "");
+  api = A.api.replace(/\/+$/, "");
   (function load(n) {
     fetch(api + "/api/manga").then(function (r) { return r.json(); }).then(function (l) {
       if (!Array.isArray(l)) throw 0;
       var s = l.map(norm); try { localStorage.setItem("axs", JSON.stringify(s)); } catch (e) { }
-      apply(s); if (!s.length) { g0.innerHTML = ""; msg("Hozircha mangalar yo'q."); }
+      apply(s); loadAds(); if (!s.length) { g0.innerHTML = ""; msg("Hozircha mangalar yo'q."); }
     }).catch(function () {
       if (n < 6) { if (!all.length) msg("Server uyg'onmoqda, bir oz kuting..."); setTimeout(function () { load(n + 1); }, 6000); }
       else if (!all.length) { g0.innerHTML = ""; msg("Mangalarni yuklab bo'lmadi. Keyinroq urinib ko'ring."); }
