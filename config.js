@@ -2,7 +2,7 @@
 window.APP = {
   name: "AniManxwa",
   tagline: "Manxwa va manhwalarni qulay o'qing",
-  api: "",                              // <-- Render server manzili (https://NOM.onrender.com), SAYT va Google kirish uchun SHART
+  api: "https://animanxwa-server.onrender.com",                              // <-- Render server manzili (https://NOM.onrender.com), SAYT va Google kirish uchun SHART
   gclient: "830480285485-ibe59dd1ccljb8lee1kscrfcehps11kp.apps.googleusercontent.com", // Google OAuth Client ID (maxfiy emas)
   birthday: false,                      // false: hamma Google bilan kira oladi, tug'ilgan sana ilovada bir marta kiritiladi. true: sana Google dan olinadi (Google tekshiruvi kerak)
   scheme: "animanxwa",                 // ilova ichidagi havola: animanxwa://manhwa/123
