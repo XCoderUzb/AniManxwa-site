@@ -22,9 +22,10 @@ const items = list.filter(m => m && m.title && !(m.age >= 18)).map(m => {
   const cs = m.chapters || [], chs = cs.map(c => c.num).filter(n => n != null).sort((a, b) => a - b), at = cs.reduce((a, c) => Math.max(a, c.at || 0), m.at || 0);
   let type = String(m.type || "manga").toLowerCase(); if (!TYPES.includes(type)) type = "manga";
   let s = slug(m.title) || String(m.id); if (seen.has(type + "/" + s)) s += "-" + m.id; seen.add(type + "/" + s);
-  return { id: m.id, title: m.title, type, slug: s, desc: m.desc || "", genres: m.genres || [], author: m.author || "", status: m.status || "", rating: m.rating || 0, n: cs.length, chs, at, cover: /^https:\/\//.test(m.cover || "") ? m.cover : "" };
+  return { id: m.id, title: m.title, type, slug: s, desc: m.desc || "", genres: m.genres || [], author: m.author || "", status: m.status || "", rating: m.rating || 0, reads: m.reads || 0, n: cs.length, chs, at, cover: /^https:\/\//.test(m.cover || "") ? m.cover : "" };
 }).sort((a, b) => b.at - a.at);
 if (!items.length) { console.log("Ko'rsatiladigan manga yo'q"); process.exit(0); }
+const fmtN = n => n < 1e3 ? String(n) : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M", vw = m => m.reads >= 10 ? " · 👁 " + fmtN(m.reads) : "";
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const url = m => `${SITE}/${m.type}/${m.slug}/`, iso = t => new Date(t || Date.now()).toISOString();
 
@@ -32,7 +33,7 @@ const url = m => `${SITE}/${m.type}/${m.slug}/`, iso = t => new Date(t || Date.n
 for (const t of TYPES) fs.rmSync(t, { recursive: true, force: true });
 
 // ---- bosh sahifa: ro'yxat HTML ichiga yoziladi (qidiruv robotlari JS siz ham ko'radi) ----
-const cardHtml = m => `<a class="mc" href="/${m.type}/${m.slug}/"><div class="p">${m.cover ? `<img src="${esc(m.cover)}" alt="${esc(m.title)} muqovasi" loading="lazy">` : `<div class="ph">${esc(m.title)}</div>`}</div><div class="t">${esc(m.title)}</div><div class="s">★ ${m.rating ? m.rating.toFixed(1) : "-"} · ${m.n} bob</div></a>`;
+const cardHtml = m => `<a class="mc" href="/${m.type}/${m.slug}/"><div class="p">${m.cover ? `<img src="${esc(m.cover)}" alt="${esc(m.title)} muqovasi" loading="lazy">` : `<div class="ph">${esc(m.title)}</div>`}</div><div class="t">${esc(m.title)}</div><div class="s">★ ${m.rating ? m.rating.toFixed(1) : "-"} · ${m.n} bob${vw(m)}</div></a>`;
 let idx = read("index.html");
 idx = idx.replace(/<!--g-->[\s\S]*?<!--\/g-->/, "<!--g-->" + items.map(cardHtml).join("") + "<!--/g-->");
 fs.writeFileSync("index.html", idx);
@@ -48,7 +49,7 @@ for (const m of items) {
   ${m.cover ? `<img class="scov" src="${esc(m.cover)}" alt="${esc(m.title)} muqovasi" width="200" height="286">` : ""}
   <p id="label" class="label">${esc(cap(m.type))}</p>
   <h1 id="title">${esc(m.title)}</h1>
-  <p class="meta">★ ${m.rating ? m.rating.toFixed(1) : "-"} · ${m.n} bob${m.status ? " · " + esc(m.status) : ""}${m.author ? " · " + esc(m.author) : ""}</p>
+  <p class="meta">★ ${m.rating ? m.rating.toFixed(1) : "-"} · ${m.n} bob${vw(m)}${m.status ? " · " + esc(m.status) : ""}${m.author ? " · " + esc(m.author) : ""}</p>
   <p id="sub">${esc(clip(m.desc, 600))}</p>
   <p class="genres">${m.genres.map(g => `<span>${esc(g)}</span>`).join("")}</p>
   <h2 class="chh">Boblar</h2>
