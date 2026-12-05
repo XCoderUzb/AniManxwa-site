@@ -75,3 +75,16 @@ a{color:inherit}h3{margin:18px 0 10px;font-size:18px}
 .meta{color:var(--mu);margin:0 0 8px}
 .genres span{display:inline-block;margin:3px;padding:4px 10px;border-radius:99px;background:#222228;font-size:12px}
 .rel{margin:18px 0;text-align:left}.rel a{display:inline-block;margin:4px 10px 4px 0;color:#ff6b75;font-size:13px}
+
+/* fikrlar va boblar (SEO sahifa) */
+.chh{font:700 16px system-ui;margin:18px 0 8px;text-align:left}
+.chs{display:flex;flex-wrap:wrap;gap:6px;text-align:left}.chs a{padding:6px 11px;border-radius:8px;background:#222228;border:1px solid #2a2a30;text-decoration:none;font-size:13px}
+.chs a:hover{border-color:var(--rd)}
+.cmts{margin:18px 0;text-align:left}
+.cmf{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.cmf textarea{background:#0f0f12;color:#fff;border:1px solid #2a2a30;border-radius:12px;padding:10px;font:inherit;resize:vertical}
+.cmi{display:flex;gap:10px;padding:10px 0;border-top:1px solid #1f1f24}
+.cma{flex:none;width:34px;height:34px;border-radius:50%;background:#2a2a30;display:grid;place-items:center;font-weight:700;overflow:hidden}
+.cma img{width:34px;height:34px;object-fit:cover;display:block;border-radius:0;margin:0}
+.cmb{flex:1;min-width:0}.cmb small{color:var(--mu)}.cmb p{margin:3px 0 0;word-break:break-word}
+.cmd{float:right;background:none;border:0;color:var(--mu);cursor:pointer}

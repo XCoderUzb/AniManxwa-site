@@ -53,8 +53,58 @@
     var canOpen = android || win || (ios && d.ios);
     if (canOpen) { $("open").hidden = false; $("open").onclick = function (e) { e.preventDefault(); openApp(false); }; }
     $("note").textContent = canOpen ? "Ilova o'rnatilgan bo'lsa, «Ilovada ochish» tugmasini bosing." : "Ilova telefon (Android) va Windows uchun.";
+    if (window.AXP && window.AXP.id) initComments();
     if (android && !webview && !location.hash && !window.AXP) openApp(true); // brauzer ruxsat bersa, o'zi ochadi
     return;
+  }
+
+  // ================= fikrlar (SEO sahifada) =================
+  function initComments() {
+    var box = $("cmx"); if (!box || !A.api) return;
+    var api = A.api.replace(/\/+$/, ""), mid = window.AXP.id, tok = "", user = null, last = 0;
+    try { var s0 = JSON.parse(localStorage.getItem("axg") || "null"); if (s0) { tok = s0.t; user = s0.u; } } catch (e) { }
+    var gs = document.createElement("script"); gs.src = "https://accounts.google.com/gsi/client"; gs.async = true; document.head.appendChild(gs);
+    var hd = function () { var o = { "Content-Type": "application/json" }; if (tok) o["X-Auth"] = tok; return o; };
+    var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+    var ago = function (t) { var s = Math.max(0, (Date.now() - t) / 1e3); return s < 60 ? "hozirgina" : s < 3600 ? Math.floor(s / 60) + " daqiqa oldin" : s < 86400 ? Math.floor(s / 3600) + " soat oldin" : s < 2592e3 ? Math.floor(s / 86400) + " kun oldin" : new Date(t).toLocaleDateString(); };
+    function item(x) {
+      var r = el("div", "cmi"), a = el("div", "cma"), b = el("div", "cmb");
+      if (x.pic) { var im = el("img"); im.src = x.pic; im.referrerPolicy = "no-referrer"; im.alt = ""; a.appendChild(im); } else a.textContent = (x.name || "?").charAt(0).toUpperCase();
+      b.appendChild(el("b", "", x.name)); b.appendChild(document.createTextNode(" ")); b.appendChild(el("small", "", ago(x.at)));
+      if (x.mine) { var d = el("button", "cmd", "🗑"); d.onclick = function () { if (!confirm("Fikr o'chirilsinmi?")) return; fetch(api + "/api/comments/" + x.id, { method: "DELETE", headers: hd() }).then(function () { r.remove(); }); }; b.appendChild(d); }
+      b.appendChild(el("p", "", x.text)); r.appendChild(a); r.appendChild(b); return r;
+    }
+    function signIn() {
+      if (!window.google || !google.accounts) return alert("Google yuklanmadi, sahifani yangilang.");
+      google.accounts.oauth2.initTokenClient({ client_id: A.gclient, scope: "openid email profile", callback: function (r) {
+        if (!r || !r.access_token) return;
+        fetch(api + "/api/auth/web", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: r.access_token }) })
+          .then(function (x) { return x.json().then(function (j) { if (!x.ok) throw Error(j.error); return j; }); })
+          .then(function (j) { tok = j.token; user = j.user; localStorage.setItem("axg", JSON.stringify({ t: tok, u: user })); draw(); })
+          .catch(function (e) { alert(e.message || "Kirib bo'lmadi"); });
+      } }).requestAccessToken();
+    }
+    function load(before, list, more) {
+      fetch(api + "/api/comments?m=" + mid + "&c=0" + (before ? "&before=" + before : ""), { headers: hd() }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!before) list.textContent = ""; if (!before && !(j.list || []).length) list.appendChild(el("p", "note", "Hozircha fikr yo'q. Birinchi bo'ling!"));
+        (j.list || []).forEach(function (x) { list.appendChild(item(x)); last = x.at; }); more.hidden = !j.more;
+      }).catch(function () { });
+    }
+    function draw() {
+      box.textContent = ""; box.appendChild(el("h2", "chh", "Fikrlar"));
+      var list = el("div", "cml"), more = el("button", "btn", "Yana"); more.hidden = true; more.onclick = function () { load(last, list, more); };
+      if (tok) {
+        var f = el("div", "cmf"), ta = el("textarea"); ta.maxLength = 600; ta.rows = 2; ta.placeholder = "Fikringizni yozing...";
+        var b = el("button", "btn main", "Yuborish");
+        b.onclick = function () { var t = ta.value.trim(); if (t.length < 2) return; b.disabled = true;
+          fetch(api + "/api/comments", { method: "POST", headers: hd(), body: JSON.stringify({ m: mid, c: 0, text: t }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw Error(j.error); return j; }); })
+            .then(function (x) { ta.value = ""; var p = list.querySelector("p.note"); if (p) p.remove(); list.insertBefore(item(x), list.firstChild); })
+            .catch(function (e) { alert(e.message); }).then(function () { b.disabled = false; }); };
+        f.appendChild(ta); f.appendChild(b); box.appendChild(f);
+      } else { var lb = el("button", "btn", "Fikr yozish uchun Google orqali kiring"); lb.onclick = signIn; box.appendChild(lb); }
+      box.appendChild(list); box.appendChild(more); load(0, list, more);
+    }
+    draw();
   }
 
   // ================= katalog =================

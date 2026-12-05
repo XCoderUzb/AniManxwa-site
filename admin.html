@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>AniManxwa · Admin</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.adm{max-width:720px;margin:18px auto;padding:0 14px}
+.adm .panel{max-width:none;margin:14px 0;text-align:left}
+.adm h3{margin:0 0 8px}
+.adm input,.adm select,.adm textarea{width:100%;margin:6px 0 10px;padding:11px;border-radius:10px;border:1px solid #2a2a30;background:#0f0f12;color:#fff;font:inherit}
+.adm label{display:block;font-size:13px;color:var(--mu)}
+.r2{display:flex;gap:10px}.r2>div{flex:1}
+#log{white-space:pre-wrap;color:var(--mu);font-size:13px;min-height:20px}
+.top2{display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<div class="adm">
+  <div class="top2"><h2>AniManxwa · Admin</h2><button id="out" class="btn" style="width:auto;padding:8px 14px" hidden>Chiqish</button></div>
+  <section class="panel" id="login">
+    <h3>Kirish</h3>
+    <label>Admin paroli</label><input id="pw" type="password" autocomplete="off">
+    <button class="btn main" id="go">Kirish</button>
+  </section>
+  <div id="app" hidden>
+    <section class="panel">
+      <h3>Yangi manga</h3>
+      <label>Nomi *</label><input id="m_t">
+      <label>Tavsif</label><textarea id="m_d" rows="3"></textarea>
+      <div class="r2"><div><label>Muallif</label><input id="m_a"></div><div><label>Janrlar (vergul bilan)</label><input id="m_g" placeholder="Drama, Sarguzasht"></div></div>
+      <div class="r2"><div><label>Turi</label><select id="m_ty"><option>Manhwa</option><option>Manga</option><option>Manhua</option><option>Novella</option></select></div>
+        <div><label>Holati</label><select id="m_st"><option>Ongoing</option><option>Tugallangan</option></select></div>
+        <div><label>Yosh chegarasi</label><select id="m_ag"><option value="0">Hamma</option><option>6</option><option>12</option><option>13</option><option>16</option><option>18</option></select></div></div>
+      <label>Muqova (rasm)</label><input id="m_c" type="file" accept="image/*">
+      <button class="btn main" id="mk">Manga qo'shish</button>
+    </section>
+    <section class="panel">
+      <h3>Bob yuklash</h3>
+      <label>Manga</label><select id="c_m"></select>
+      <div class="r2"><div><label>Bob raqami *</label><input id="c_n" inputmode="decimal"></div><div><label>Sarlavha (ixtiyoriy)</label><input id="c_t"></div></div>
+      <label>Sahifalar: rasmlar (bir nechta) yoki bitta PDF</label><input id="c_f" type="file" accept="image/*,application/pdf" multiple>
+      <button class="btn main" id="up">Yuklash</button>
+    </section>
+    <p id="log"></p>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  var A = window.APP, api = (A.api || "").replace(/\/+$/, ""), $ = function (i) { return document.getElementById(i); };
+  var tok = sessionStorage.getItem("axa") || "", list = [], MAXW = 1440, CUT = 1500, MAXB = 1.6e6;
+  var log = function (t) { $("log").textContent = t || ""; };
+  if (!api) { $("login").textContent = "config.js ichida api manzili yo'q."; return; }
+  function J(path, o) {
+    o = o || {}; var h = { Authorization: "Bearer " + tok }; if (o.json) { h["Content-Type"] = "application/json"; o.body = JSON.stringify(o.json); }
+    return fetch(api + path, { method: o.method || "GET", headers: h, body: o.body }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Error(j.error || "Xato " + r.status); return j; }); });
+  }
+  function show(on) { $("login").hidden = on; $("app").hidden = !on; $("out").hidden = !on; }
+  function loadList() {
+    return J("/api/manga").then(function (l) {
+      list = l; $("c_m").innerHTML = ""; l.slice().sort(function (a, b) { return b.id - a.id; }).forEach(function (m) { var o = document.createElement("option"); o.value = m.id; o.textContent = m.title + " (" + m.type + ")"; $("c_m").appendChild(o); });
+    });
+  }
+  $("go").onclick = function () {
+    $("go").disabled = true;
+    fetch(api + "/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw Error(j.error || "Xato"); return j; }); })
+      .then(function (j) { tok = j.token; sessionStorage.setItem("axa", tok); $("pw").value = ""; show(true); return loadList(); })
+      .catch(function (e) { alert(e.message === "Failed to fetch" ? "Serverga ulanib bo'lmadi (Render uxlayotgan bo'lishi mumkin, 30 soniyadan keyin qayta urining)" : e.message); })
+      .then(function () { $("go").disabled = false; });
+  };
+  $("out").onclick = function () { sessionStorage.removeItem("axa"); tok = ""; show(false); };
+  if (tok) { show(true); loadList().catch(function () { sessionStorage.removeItem("axa"); tok = ""; show(false); }); }
+
+  // ---- yuklash ----
+  function upBlob(b, type) {
+    var t = 0;
+    function one() {
+      return fetch(api + "/api/admin/up", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": type }, body: b })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Error(j.error || "Yuklash xatosi " + r.status); return j.url; }); })
+        .catch(function (e) { if (++t < 3) return one(); throw e; });
+    }
+    return one();
+  }
+  function enc(c) { // sifat: avval 95, hajm katta bo'lsa pasaytiriladi
+    var qs = [.95, .9, .85, .78], i = 0;
+    function next() {
+      return new Promise(function (r) { c.toBlob(r, "image/webp", qs[i]); }).then(function (b) {
+        if (!b || b.type !== "image/webp") return new Promise(function (r) { c.toBlob(r, "image/jpeg", .92); });
+        if (b.size < MAXB || ++i >= qs.length) return b; return next();
+      });
+    }
+    return next();
+  }
+  async function bands(src, w, h, type, out) { // uzun rasmni ~1500 px li bo'laklarga kesadi (Manga turi kesilmaydi)
+    var sc = Math.min(1, MAXW / w), tw = Math.round(w * sc), th = Math.round(h * sc), cut = type === "Manga" ? 15000 : CUT, y = 0;
+    while (y < th) {
+      var bh = Math.min(cut, th - y); if (th - y - bh > 0 && th - y - bh < 200) bh = th - y;
+      var c = document.createElement("canvas"); c.width = tw; c.height = bh; c.getContext("2d").drawImage(src, 0, y / sc, w, bh / sc, 0, 0, tw, bh);
+      out.push({ b: await enc(c), w: tw, h: bh }); y += bh; c.width = c.height = 0;
+    }
+  }
+  async function cover(file) {
+    var bmp = await createImageBitmap(file), W = 720, H = 1028, k = Math.max(W / bmp.width, H / bmp.height), c = document.createElement("canvas");
+    c.width = W; c.height = H; c.getContext("2d").drawImage(bmp, (W - bmp.width * k) / 2, (H - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+    return new Promise(function (r) { c.toBlob(r, "image/jpeg", .9); });
+  }
+  $("mk").onclick = async function () {
+    var title = $("m_t").value.trim(); if (!title) return alert("Nomini yozing");
+    $("mk").disabled = true;
+    try {
+      var cv = ""; if ($("m_c").files[0]) { log("Muqova yuklanmoqda..."); cv = await upBlob(await cover($("m_c").files[0]), "image/jpeg"); }
+      var j = await J("/api/admin/manga", { method: "POST", json: { title: title, desc: $("m_d").value, author: $("m_a").value, genres: $("m_g").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), type: $("m_ty").value, status: $("m_st").value, age: +$("m_ag").value, cover: cv } });
+      log("✓ Manga qo'shildi (ID " + j.id + ")"); ["m_t", "m_d", "m_a", "m_g"].forEach(function (i) { $(i).value = ""; }); $("m_c").value = ""; await loadList(); $("c_m").value = j.id;
+    } catch (e) { log("Xato: " + e.message); }
+    $("mk").disabled = false;
+  };
+  $("up").onclick = async function () {
+    var mid = +$("c_m").value, num = $("c_n").value.trim(), files = Array.prototype.slice.call($("c_f").files);
+    if (!mid) return alert("Mangani tanlang"); if (num === "" || isNaN(+num)) return alert("Bob raqamini yozing"); if (!files.length) return alert("Sahifalarni tanlang");
+    var mg = list.filter(function (m) { return m.id === mid; })[0] || {}, parts = [];
+    $("up").disabled = true;
+    try {
+      files.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
+      if (files.length === 1 && /pdf/i.test(files[0].type + files[0].name)) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        var pdf = await pdfjsLib.getDocument({ data: await files[0].arrayBuffer() }).promise;
+        for (var i = 1; i <= pdf.numPages; i++) {
+          log("PDF: " + i + "/" + pdf.numPages + " sahifa tayyorlanmoqda...");
+          var pg = await pdf.getPage(i), v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(3, MAXW / v0.width) }), c = document.createElement("canvas");
+          c.width = Math.ceil(v.width); c.height = Math.ceil(v.height); await pg.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+          await bands(c, c.width, c.height, mg.type, parts); c.width = c.height = 0; pg.cleanup();
+        }
+      } else {
+        for (var k = 0; k < files.length; k++) { log("Rasm tayyorlanmoqda " + (k + 1) + "/" + files.length + "..."); var bmp = await createImageBitmap(files[k]); await bands(bmp, bmp.width, bmp.height, mg.type, parts); bmp.close && bmp.close(); }
+      }
+      var urls = [], idx = 0, done = 0, fail = null;
+      async function worker() { while (idx < parts.length && !fail) { var i2 = idx++; try { urls[i2] = await upBlob(parts[i2].b, parts[i2].b.type); log("Yuklanmoqda " + (++done) + "/" + parts.length + "..."); } catch (e) { fail = e; } } }
+      await Promise.all([worker(), worker(), worker()]); if (fail) throw fail;
+      log("Saqlanmoqda...");
+      await J("/api/admin/manga/" + mid + "/chapter", { method: "POST", json: { num: +num, title: $("c_t").value.trim(), pages: urls.map(function (u, i) { return { u: u, w: parts[i].w, h: parts[i].h }; }) } });
+      log("✓ " + num + "-bob qo'shildi (" + parts.length + " ta rasm). Foydalanuvchilarga bildirishnoma ketdi."); $("c_n").value = ""; $("c_t").value = ""; $("c_f").value = "";
+    } catch (e) { log("Xato: " + e.message); }
+    $("up").disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
