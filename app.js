@@ -110,6 +110,7 @@
   // ================= katalog =================
   var slug = function (t) { return String(t).toLowerCase().replace(/[ʻ'’‘`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
   var all = [], gsel = "", qs = "";
+  var views = function (n) { n = n || 0; return n < 10 ? "" : " · 👁 " + (n < 1e3 ? n : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(".0", "") + "K" : (n / 1e6).toFixed(1).replace(".0", "") + "M"); };
 
   // yuklab olish tugmalari
   var dls = [["Android (APK)", d.android], ["Windows (.exe)", d.windows], ["Telegram kanal", d.other], ["iPhone (App Store)", d.ios]];
@@ -117,7 +118,7 @@
 
   var norm = function (m) { // faqat kerakli maydonlar (kesh kichik bo'lsin)
     var cs = m.chapters || [], at = cs.reduce(function (a, c) { return Math.max(a, c.at || 0); }, m.at || 0);
-    return { id: m.id, title: m.title, type: m.type, cover: (m.cover && m.cover.indexOf("data:") === 0 && m.cover.length > 40000) ? "" : m.cover, rating: m.rating || 0, n: cs.length || m.n || 0, at: at, genres: m.genres || [], age: +m.age || 0, fresh: m.status === "Ongoing" && cs.some(function (c) { return Date.now() - (c.at || 0) < 2592e5; }) || !!m.fresh };
+    return { id: m.id, title: m.title, type: m.type, cover: (m.cover && m.cover.indexOf("data:") === 0 && m.cover.length > 40000) ? "" : m.cover, rating: m.rating || 0, reads: m.reads || 0, n: cs.length || m.n || 0, at: at, genres: m.genres || [], age: +m.age || 0, fresh: m.status === "Ongoing" && cs.some(function (c) { return Date.now() - (c.at || 0) < 2592e5; }) || !!m.fresh };
   };
   var msg = function (t) { $("msg").textContent = t || ""; };
   function card(m) {
@@ -130,7 +131,7 @@
     if (m.fresh) { var n = document.createElement("span"); n.className = "n"; n.textContent = "YANGI BOB"; p.appendChild(n); }
     a.appendChild(p);
     var t = document.createElement("div"); t.className = "t"; t.textContent = m.title; a.appendChild(t);
-    var s = document.createElement("div"); s.className = "s"; s.textContent = "★ " + (m.rating ? m.rating.toFixed(1) : "-") + " · " + m.n + " bob"; a.appendChild(s);
+    var s = document.createElement("div"); s.className = "s"; s.textContent = "★ " + (m.rating ? m.rating.toFixed(1) : "-") + " · " + m.n + " bob" + views(m.reads); a.appendChild(s);
     a.onclick = function (e) { e.preventDefault(); openCard(String(m.type || "manga").toLowerCase() + "/" + (slug(m.title) || m.id)); };
     return a;
   }
@@ -153,7 +154,7 @@
     top.forEach(function (m) {
       var e = document.createElement("div"); e.className = "cc";
       var im = document.createElement("img"); im.alt = m.title + " muqovasi"; im.onerror = function () { e.remove(); carFx(); }; im.src = m.cover; e.appendChild(im);
-      var r = document.createElement("span"); r.className = "crt"; r.textContent = "★ " + (m.rating ? m.rating.toFixed(1) : "-"); e.appendChild(r);
+      var r = document.createElement("span"); r.className = "crt"; r.textContent = "★ " + (m.rating ? m.rating.toFixed(1) : "-") + views(m.reads); e.appendChild(r);
       var t = document.createElement("div"); t.className = "ctt"; t.textContent = m.title; e.appendChild(t);
       e.onclick = function () { openCard(String(m.type || "manga").toLowerCase() + "/" + (slug(m.title) || m.id)); };
       c.appendChild(e);
