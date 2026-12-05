@@ -42,6 +42,7 @@
       <h3>Bob yuklash</h3>
       <label>Manga</label><select id="c_m"></select>
       <div class="r2"><div><label>Bob raqami *</label><input id="c_n" inputmode="decimal"></div><div><label>Sarlavha (ixtiyoriy)</label><input id="c_t"></div></div>
+      <label>Bob turi</label><select id="c_v"><option value="0">Bepul</option><option value="1">Obuna (VIP)</option></select>
       <label>Sahifalar: rasmlar (bir nechta) yoki bitta PDF</label><input id="c_f" type="file" accept="image/*,application/pdf" multiple>
       <button class="btn main" id="up">Yuklash</button>
     </section>
@@ -148,7 +149,7 @@
       async function worker() { while (idx < parts.length && !fail) { var i2 = idx++; try { urls[i2] = await upBlob(parts[i2].b, parts[i2].b.type); log("Yuklanmoqda " + (++done) + "/" + parts.length + "..."); } catch (e) { fail = e; } } }
       await Promise.all([worker(), worker(), worker()]); if (fail) throw fail;
       log("Saqlanmoqda...");
-      await J("/api/admin/manga/" + mid + "/chapter", { method: "POST", json: { num: +num, title: $("c_t").value.trim(), pages: urls.map(function (u, i) { return { u: u, w: parts[i].w, h: parts[i].h }; }) } });
+      await J("/api/admin/manga/" + mid + "/chapter", { method: "POST", json: { num: +num, title: $("c_t").value.trim(), vip: +$("c_v").value, pages: urls.map(function (u, i) { return { u: u, w: parts[i].w, h: parts[i].h }; }) } });
       log("✓ " + num + "-bob qo'shildi (" + parts.length + " ta rasm). Foydalanuvchilarga bildirishnoma ketdi."); $("c_n").value = ""; $("c_t").value = ""; $("c_f").value = "";
     } catch (e) { log("Xato: " + e.message); }
     $("up").disabled = false;

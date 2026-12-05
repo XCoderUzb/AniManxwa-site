@@ -37,6 +37,7 @@
 (function () {
   var A = window.APP, $ = function (i) { return document.getElementById(i); };
   var n = new URLSearchParams(location.search).get("n") || "";
+  var CID = A.gclient; if (A.api) fetch(A.api.replace(/\/+$/, "") + "/api/auth/cfg").then(function (r) { return r.json(); }).then(function (j) { if (j.gclient) CID = j.gclient; }).catch(function () { });
   var note = function (t, bad) { $("note").textContent = t; $("note").className = "note" + (bad ? " err" : ""); };
   if (!/^[\w-]{16,80}$/.test(n)) { $("go").hidden = true; return note("Bu sahifa faqat ilovadagi «Google orqali kirish» tugmasi orqali ochiladi.", 1); }
   if (!A.api) { $("go").hidden = true; return note("Sozlanmagan: config.js ichida api manzili yo'q.", 1); }
@@ -45,12 +46,13 @@
     if (!window.google || !google.accounts) return note("Google yuklanmadi. Internetni tekshirib, sahifani yangilang.", 1);
     note("");
     google.accounts.oauth2.initTokenClient({
-      client_id: A.gclient,
+      client_id: CID,
       scope: "openid email profile" + (A.birthday === false ? "" : " https://www.googleapis.com/auth/user.birthday.read"),
       callback: function (r) {
         if (!r || !r.access_token) return note("Google ruxsat bermadi: " + ((r && r.error) || "bekor qilindi"), 1);
         $("go").disabled = true; note("Tekshirilmoqda...");
-        fetch(A.api.replace(/\/+$/, "") + "/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: r.access_token, n: n }) })
+        var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function () { ac.abort(); }, 45000);
+        fetch(A.api.replace(/\/+$/, "") + "/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: r.access_token, n: n }), signal: ac ? ac.signal : undefined })
           .then(function (x) { return x.json().then(function (j) { if (!x.ok) throw Error(j.error || "Xato " + x.status); return j; }); })
           .then(function (j) {
             var link = A.scheme + "://login?code=" + j.code + "&n=" + encodeURIComponent(n);
@@ -58,7 +60,7 @@
             $("code").textContent = j.code.replace(/(.{4})(?=.)/g, "$1-"); $("back").href = link;
             setTimeout(function () { location.href = link; }, 400);
           })
-          .catch(function (e) { $("go").disabled = false; note(e.message === "Failed to fetch" ? "Serverga ulanib bo'lmadi. Server uxlab qolgan bo'lishi mumkin, 30 soniyadan keyin qayta urinib ko'ring." : e.message, 1); });
+          .catch(function (e) { $("go").disabled = false; note((e.message === "Failed to fetch" || e.name === "AbortError") ? "Serverga ulanib bo'lmadi. Server uxlab qolgan bo'lishi mumkin, 30 soniyadan keyin qayta urinib ko'ring." : e.message, 1); });
       },
       error_callback: function (e) { note("Google oynasi ochilmadi: " + ((e && e.type) || "xato") + ". Brauzer popup'ini ruxsat qiling.", 1); }
     }).requestAccessToken();
