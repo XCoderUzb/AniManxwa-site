@@ -80,11 +80,16 @@
   // ---- yuklash ----
   function upBlob(b, type) {
     var t = 0;
-    function one() {
-      return fetch(api + "/api/admin/up", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": type }, body: b })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Error(j.error || "Yuklash xatosi " + r.status); return j.url; }); })
-        .catch(function (e) { if (++t < 3) return one(); throw e; });
+    function direct() { // avval to'g'ridan-to'g'ri R2 ga (tez va katta fayllar uchun), bo'lmasa server orqali
+      return fetch(api + "/api/admin/sign", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ type: type }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw Error(j.error || "sign " + r.status); return j; }); })
+        .then(function (sg) { return fetch(sg.url, { method: "PUT", headers: { "Content-Type": type }, body: b }).then(function (r) { if (!r.ok) throw Error("R2 " + r.status); return sg.pub; }); });
     }
+    function proxy() {
+      return fetch(api + "/api/admin/up", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": type }, body: b })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Error(j.error || "Yuklash xatosi " + r.status); return j.url; }); });
+    }
+    function one() { return direct().catch(function () { return proxy(); }).catch(function (e) { if (++t < 3) return one(); throw e; }); }
     return one();
   }
   function enc(c) { // sifat: avval 95, hajm katta bo'lsa pasaytiriladi
