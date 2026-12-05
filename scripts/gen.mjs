@@ -19,10 +19,10 @@ if (!list || !list.length) { console.log("API javob bermadi yoki ro'yxat bo'sh: 
 
 const TYPES = ["manga", "manhwa", "manhua", "novella"], seen = new Set();
 const items = list.filter(m => m && m.title && !(m.age >= 18)).map(m => {
-  const cs = m.chapters || [], at = cs.reduce((a, c) => Math.max(a, c.at || 0), m.at || 0);
+  const cs = m.chapters || [], chs = cs.map(c => c.num).filter(n => n != null).sort((a, b) => a - b), at = cs.reduce((a, c) => Math.max(a, c.at || 0), m.at || 0);
   let type = String(m.type || "manga").toLowerCase(); if (!TYPES.includes(type)) type = "manga";
   let s = slug(m.title) || String(m.id); if (seen.has(type + "/" + s)) s += "-" + m.id; seen.add(type + "/" + s);
-  return { id: m.id, title: m.title, type, slug: s, desc: m.desc || "", genres: m.genres || [], author: m.author || "", status: m.status || "", rating: m.rating || 0, n: cs.length, at, cover: /^https:\/\//.test(m.cover || "") ? m.cover : "" };
+  return { id: m.id, title: m.title, type, slug: s, desc: m.desc || "", genres: m.genres || [], author: m.author || "", status: m.status || "", rating: m.rating || 0, n: cs.length, chs, at, cover: /^https:\/\//.test(m.cover || "") ? m.cover : "" };
 }).sort((a, b) => b.at - a.at);
 if (!items.length) { console.log("Ko'rsatiladigan manga yo'q"); process.exit(0); }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -51,9 +51,12 @@ for (const m of items) {
   <p class="meta">★ ${m.rating ? m.rating.toFixed(1) : "-"} · ${m.n} bob${m.status ? " · " + esc(m.status) : ""}${m.author ? " · " + esc(m.author) : ""}</p>
   <p id="sub">${esc(clip(m.desc, 600))}</p>
   <p class="genres">${m.genres.map(g => `<span>${esc(g)}</span>`).join("")}</p>
+  <h2 class="chh">Boblar</h2>
+  <div class="chs">${m.chs.slice(-120).reverse().map(n => `<a href="/${m.type}/${m.slug}/${n}">${n}-bob</a>`).join("")}</div>
   <a id="open" class="btn main" href="#" hidden>Ilovada o'qish</a>
   <a id="get2" class="btn" href="#">Ilovani yuklab olish</a>
   <p id="note" class="note"></p>
+  <section class="cmts" id="cmx"></section>
   <nav class="rel"><b>Boshqa asarlar</b><br>${rel}</nav>
   <a class="note" href="/">← Barcha mangalar</a>
 </main>`;
@@ -68,7 +71,7 @@ for (const m of items) {
     .replace("</head>", `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>\n</head>`)
     .replace(/<main id="home"[\s\S]*?<\/main>/, '<main id="home" class="wrap" hidden></main>')
     .replace(/<main id="land"[\s\S]*?<\/main>/, body)
-    .replace('<script src="config.js">', `<script>window.AXP=${JSON.stringify({ t: m.type, s: m.slug })};</script>\n<script src="config.js">`);
+    .replace('<script src="config.js">', `<script>window.AXP=${JSON.stringify({ t: m.type, s: m.slug, id: m.id })};</script>\n<script src="config.js">`);
   fs.mkdirSync(`${m.type}/${m.slug}`, { recursive: true });
   fs.writeFileSync(`${m.type}/${m.slug}/index.html`, h);
 }
