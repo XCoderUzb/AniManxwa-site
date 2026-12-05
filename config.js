@@ -2,11 +2,11 @@
 window.APP = {
   name: "AniManxwa",
   tagline: "Manxwa va manhwalarni qulay o'qing",
-  api: "",                              // <-- Render server manzili (https://NOM.onrender.com), SAYT va Google kirish uchun SHART
-  gclient: "830480285485-ibe59dd1ccljb8lee1kscrfcehps11kp.apps.googleusercontent.com", // Google OAuth Client ID (maxfiy emas)
+  api: "https://animanxwa-server.onrender.com",                              // <-- Render server manzili (https://NOM.onrender.com), SAYT va Google kirish uchun SHART
+  gclient: "111156584569-1ibofbvdkmbopfek29v2v91brvup05vt.apps.googleusercontent.com", // Google OAuth Client ID (maxfiy emas)
   birthday: false,                      // false: hamma Google bilan kira oladi, tug'ilgan sana ilovada bir marta kiritiladi. true: sana Google dan olinadi (Google tekshiruvi kerak)
   site: "https://zerion.uz",              // sayt manzili (SEO sahifalar va sitemap uchun)
-  yandex: "",                           // Yandex reklama bloki ID (masalan R-A-123456-1). Bo'sh bo'lsa, Yandex reklamasi ko'rsatilmaydi
+  yandex: "R-A-20583721-1",                           // Yandex reklama bloki ID (masalan R-A-123456-1). Bo'sh bo'lsa, Yandex reklamasi ko'rsatilmaydi
   scheme: "animanxwa",                 // ilova ichidagi havola: animanxwa://manhwa/123
   androidPackage: "com.animanxwa.app", // <-- ilovaning HAQIQIY applicationId'sini yozing
   downloads: {
