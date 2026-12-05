@@ -19,6 +19,19 @@
   $("get").href = dl || "#";
   if (!dl) $("get").hidden = true;
 
+  // ---- saytda hozir nechta foydalanuvchi bor (har 30 soniyada ping) ----
+  (function () {
+    if (!A.api) return;
+    var api = A.api.replace(/\/+$/, ""), cid = "";
+    try { cid = sessionStorage.getItem("axc") || ""; if (!cid) { cid = "w" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); sessionStorage.setItem("axc", cid); } } catch (e) { cid = "w" + Math.random().toString(36).slice(2, 12); }
+    function ping() {
+      if (document.hidden) return;
+      fetch(api + "/api/ping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ c: cid, s: "site", m: 0 }) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (j && j.site) { var o = $("onl"); o.hidden = false; o.innerHTML = "● <b>" + j.site + "</b><span class=\"lg\"> ta foydalanuvchi</span> onlayn"; } }).catch(function () { });
+    }
+    ping(); setInterval(ping, 30000); document.addEventListener("visibilitychange", function () { if (!document.hidden) ping(); });
+  })();
+
   // ---- ilovani ochish ----
   function openApp(auto, p) {
     var pth = p || path;
@@ -63,6 +76,7 @@
     var box = $("cmx"); if (!box || !A.api) return;
     var api = A.api.replace(/\/+$/, ""), mid = window.AXP.id, tok = "", user = null, last = 0;
     try { var s0 = JSON.parse(localStorage.getItem("axg") || "null"); if (s0) { tok = s0.t; user = s0.u; } } catch (e) { }
+    var cidG = A.gclient; fetch(api + "/api/auth/cfg").then(function (r) { return r.json(); }).then(function (j) { if (j.gclient) cidG = j.gclient; }).catch(function () { });
     var gs = document.createElement("script"); gs.src = "https://accounts.google.com/gsi/client"; gs.async = true; document.head.appendChild(gs);
     var hd = function () { var o = { "Content-Type": "application/json" }; if (tok) o["X-Auth"] = tok; return o; };
     var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -76,7 +90,7 @@
     }
     function signIn() {
       if (!window.google || !google.accounts) return alert("Google yuklanmadi, sahifani yangilang.");
-      google.accounts.oauth2.initTokenClient({ client_id: A.gclient, scope: "openid email profile", callback: function (r) {
+      google.accounts.oauth2.initTokenClient({ client_id: cidG, scope: "openid email profile", callback: function (r) {
         if (!r || !r.access_token) return;
         fetch(api + "/api/auth/web", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: r.access_token }) })
           .then(function (x) { return x.json().then(function (j) { if (!x.ok) throw Error(j.error); return j; }); })
@@ -110,7 +124,7 @@
   // ================= katalog =================
   var slug = function (t) { return String(t).toLowerCase().replace(/[ʻ'’‘`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
   var all = [], gsel = "", qs = "";
-  var views = function (n) { n = n || 0; return n < 10 ? "" : " · 👁 " + (n < 1e3 ? n : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(".0", "") + "K" : (n / 1e6).toFixed(1).replace(".0", "") + "M"); };
+  var views = function (n) { n = n || 0; return n < 1 ? "" : " · 👁 " + (n < 1e3 ? n : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(".0", "") + "K" : (n / 1e6).toFixed(1).replace(".0", "") + "M"); };
 
   // yuklab olish tugmalari
   var dls = [["Android (APK)", d.android], ["Windows (.exe)", d.windows], ["Telegram kanal", d.other], ["iPhone (App Store)", d.ios]];
