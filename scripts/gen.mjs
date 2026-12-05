@@ -19,13 +19,13 @@ if (!list || !list.length) { console.log("API javob bermadi yoki ro'yxat bo'sh: 
 
 const TYPES = ["manga", "manhwa", "manhua", "novella"], seen = new Set();
 const items = list.filter(m => m && m.title && !(m.age >= 18)).map(m => {
-  const cs = m.chapters || [], chs = cs.map(c => c.num).filter(n => n != null).sort((a, b) => a - b), at = cs.reduce((a, c) => Math.max(a, c.at || 0), m.at || 0);
+  const cs = m.chapters || [], chs = cs.filter(c => c.num != null).map(c => ({ n: c.num, v: !!c.vip })).sort((a, b) => a.n - b.n), at = cs.reduce((a, c) => Math.max(a, c.at || 0), m.at || 0);
   let type = String(m.type || "manga").toLowerCase(); if (!TYPES.includes(type)) type = "manga";
   let s = slug(m.title) || String(m.id); if (seen.has(type + "/" + s)) s += "-" + m.id; seen.add(type + "/" + s);
   return { id: m.id, title: m.title, type, slug: s, desc: m.desc || "", genres: m.genres || [], author: m.author || "", status: m.status || "", rating: m.rating || 0, reads: m.reads || 0, n: cs.length, chs, at, cover: /^https:\/\//.test(m.cover || "") ? m.cover : "" };
 }).sort((a, b) => b.at - a.at);
 if (!items.length) { console.log("Ko'rsatiladigan manga yo'q"); process.exit(0); }
-const fmtN = n => n < 1e3 ? String(n) : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M", vw = m => m.reads >= 10 ? " · 👁 " + fmtN(m.reads) : "";
+const fmtN = n => n < 1e3 ? String(n) : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M", vw = m => m.reads >= 1 ? " · 👁 " + fmtN(m.reads) : "";
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const url = m => `${SITE}/${m.type}/${m.slug}/`, iso = t => new Date(t || Date.now()).toISOString();
 
@@ -53,7 +53,7 @@ for (const m of items) {
   <p id="sub">${esc(clip(m.desc, 600))}</p>
   <p class="genres">${m.genres.map(g => `<span>${esc(g)}</span>`).join("")}</p>
   <h2 class="chh">Boblar</h2>
-  <div class="chs">${m.chs.slice(-120).reverse().map(n => `<a href="/${m.type}/${m.slug}/${n}">${n}-bob</a>`).join("")}</div>
+  <div class="chs">${m.chs.slice(-120).reverse().map(x => `<a href="/${m.type}/${m.slug}/${x.n}">${x.n}-bob${x.v ? " 🔒" : ""}</a>`).join("")}</div>
   <a id="open" class="btn main" href="#" hidden>Ilovada o'qish</a>
   <a id="get2" class="btn" href="#">Ilovani yuklab olish</a>
   <p id="note" class="note"></p>
