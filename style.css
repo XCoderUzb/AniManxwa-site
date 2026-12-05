@@ -88,3 +88,10 @@ a{color:inherit}h3{margin:18px 0 10px;font-size:18px}
 .cma img{width:34px;height:34px;object-fit:cover;display:block;border-radius:0;margin:0}
 .cmb{flex:1;min-width:0}.cmb small{color:var(--mu)}.cmb p{margin:3px 0 0;word-break:break-word}
 .cmd{float:right;background:none;border:0;color:var(--mu);cursor:pointer}
+
+.brand b span{color:var(--rd)}
+.onl{margin-left:auto;color:#7ee2a8;font-size:13px;white-space:nowrap}
+.onl:not([hidden])+.getb{margin-left:0}
+.onl .lg{display:inline}
+@media(max-width:560px){.onl .lg{display:none}.onl{font-size:12px}}
+.panel > img{border-radius:14px}
