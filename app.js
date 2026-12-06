@@ -27,7 +27,7 @@
     function ping() {
       if (document.hidden) return;
       fetch(api + "/api/ping", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ c: cid, s: "site", m: 0 }) })
-        .then(function (r) { return r.json(); }).then(function (j) { if (j && j.site) { var o = $("onl"); o.hidden = false; o.innerHTML = "● <b>" + j.site + "</b><span class=\"lg\"> ta foydalanuvchi</span> onlayn"; } }).catch(function () { });
+        .then(function (r) { return r.json(); }).then(function (j) { if (j && j.site) { var o = $("onl"); if (!o) return; o.hidden = false; o.innerHTML = "● <b>" + j.site + "</b><span class=\"lg\"> ta foydalanuvchi</span> onlayn"; } }).catch(function () { });
     }
     ping(); setInterval(ping, 30000); document.addEventListener("visibilitychange", function () { if (!document.hidden) ping(); });
   })();
