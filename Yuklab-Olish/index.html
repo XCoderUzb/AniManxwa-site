@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>AniManxwa ilovasini yuklab olish</title>
+<meta name="description" content="AniManxwa: manga, manhwa va manhualarni o'zbek tilida o'qing. Ilovani Android va Windows uchun yuklab oling.">
+<meta property="og:title" content="AniManxwa ilovasini yuklab olish">
+<meta property="og:description" content="Manga, manhwa va manhualarni o'zbek tilida o'qing. Android va Windows uchun.">
+<meta property="og:image" content="https://zerion.uz/icon.png">
+<link rel="canonical" href="https://zerion.uz/Yuklab-Olish/">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="panel">
+  <img src="icon.png" alt="AniManxwa" width="96" height="96" onerror="this.remove()">
+  <p class="label">Yuklab olish</p>
+  <h1>Ani<span style="color:var(--rd)">Manxwa</span></h1>
+  <p id="msg">Qurilmangiz aniqlanmoqda...</p>
+  <a id="bA" class="btn" href="#" hidden>Android (APK)</a>
+  <a id="bW" class="btn" href="#" hidden>Windows (.exe)</a>
+  <a id="bT" class="btn" href="#" hidden>Telegram kanal</a>
+  <p id="note" class="note"></p>
+  <a class="note" href="/">← Bosh sahifa</a>
+</main>
+<script src="config.js"></script>
+<script>
+(function () {
+  var A = window.APP, d = A.downloads || {}, ua = navigator.userAgent, $ = function (i) { return document.getElementById(i); };
+  var android = /Android/i.test(ua), win = /Windows/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
+  function btn(id, url) { if (url) { $(id).href = url; $(id).hidden = false; } }
+  btn("bA", d.android); btn("bW", d.windows); btn("bT", d.other);
+  var url = android ? d.android : win ? d.windows : "";
+  if (url) {
+    $("msg").textContent = (android ? "Android" : "Windows") + " uchun ilova yuklanmoqda...";
+    $("note").textContent = "Yuklash boshlanmasa, pastdagi tugmani bosing." + (android ? " O'rnatishda «Noma'lum manbalardan o'rnatish» ruxsatini bering." : " Windows ogohlantirsa: «More info» → «Run anyway».");
+    setTimeout(function () { location.href = url; }, 700);
+  } else {
+    $("msg").textContent = ios ? "iPhone uchun ilova hali yo'q. Android yoki Windows uchun yuklab oling." : "Qurilmangiz uchun ilova topilmadi. Quyidagilardan birini tanlang.";
+  }
+})();
+</script>
+</body>
+</html>
