@@ -63,6 +63,7 @@
     }
     $("get2").href = dl || "#"; if (!dl) $("get2").hidden = true;
     if (!own && dl) $("get2").textContent = "Yangiliklar kanaliga o'tish";
+    if (A.reader && id && $("web")) { $("web").href = A.reader + "/" + T + "/" + id + (ch ? "/" + ch : ""); $("web").hidden = false; }
     var canOpen = android || win || (ios && d.ios);
     if (canOpen) { $("open").hidden = false; $("open").onclick = function (e) { e.preventDefault(); openApp(false); }; }
     $("note").textContent = canOpen ? "Ilova o'rnatilgan bo'lsa, «Ilovada ochish» tugmasini bosing." : "Ilova telefon (Android) va Windows uchun.";
