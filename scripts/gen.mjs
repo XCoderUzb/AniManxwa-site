@@ -4,7 +4,7 @@ import fs from "node:fs";
 const read = f => fs.readFileSync(f, "utf8");
 const cfg = read("config.js");
 const grab = k => (new RegExp("\\b" + k + "\\s*:\\s*\"([^\"]*)\"").exec(cfg) || [])[1] || "";
-const API = grab("api").replace(/\/+$/, ""), SITE = (grab("site") || "https://zerion.uz").replace(/\/+$/, "");
+const API = grab("api").replace(/\/+$/, ""), SITE = (grab("site") || "https://zerion.uz").replace(/\/+$/, ""), READER = (grab("reader") || "https://read.zerion.uz").replace(/\/+$/, "");
 if (!API) { console.log("config.js ichida api yo'q: o'tkazib yuborildi"); process.exit(0); }
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const slug = t => String(t).toLowerCase().replace(/[ʻ'’‘`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -53,8 +53,9 @@ for (const m of items) {
   <p id="sub">${esc(clip(m.desc, 600))}</p>
   <p class="genres">${m.genres.map(g => `<span>${esc(g)}</span>`).join("")}</p>
   <h2 class="chh">Boblar</h2>
-  <div class="chs">${m.chs.slice(-120).reverse().map(x => `<a href="/${m.type}/${m.slug}/${x.n}">${x.n}-bob${x.v ? " 🔒" : ""}</a>`).join("")}</div>
-  <a id="open" class="btn main" href="#" hidden>Ilovada o'qish</a>
+  <div class="chs">${m.chs.slice(-120).reverse().map(x => `<a href="${READER}/${m.type}/${m.slug}/${x.n}">${x.n}-bob${x.v ? " 🔒" : ""}</a>`).join("")}</div>
+  <a class="btn main" href="${READER}/${m.type}/${m.slug}/">📖 Saytda o'qish</a>
+  <a id="open" class="btn" href="#" hidden>Ilovada o'qish</a>
   <a id="get2" class="btn" href="#">Ilovani yuklab olish</a>
   <p id="note" class="note"></p>
   <section class="cmts" id="cmx"></section>
