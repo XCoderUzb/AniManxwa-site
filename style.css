@@ -95,3 +95,13 @@ a{color:inherit}h3{margin:18px 0 10px;font-size:18px}
 .onl .lg{display:inline}
 @media(max-width:560px){.onl .lg{display:none}.onl{font-size:12px}}
 .panel > img{border-radius:14px}
+
+/* animatsiyalar */
+@keyframes in{from{opacity:0;transform:translateY(12px)}}@keyframes pp{from{opacity:0;transform:scale(.94)}}@keyframes fdd{from{opacity:0}}@keyframes bnc{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}}
+.top{animation:fdd .35s}.hero{animation:in .5s both}.car2{animation:in .6s .05s both}.chips{animation:in .5s .1s both}
+.gr>*{animation:in .5s cubic-bezier(.2,.8,.2,1) both}.gr>*:nth-child(1){animation-delay:.03s}.gr>*:nth-child(2){animation-delay:.06s}.gr>*:nth-child(3){animation-delay:.09s}.gr>*:nth-child(4){animation-delay:.12s}.gr>*:nth-child(5){animation-delay:.15s}.gr>*:nth-child(6){animation-delay:.18s}.gr>*:nth-child(n+7){animation-delay:.22s}
+.panel{animation:pp .45s cubic-bezier(.2,.8,.2,1) both}.panel>img{animation:bnc 1.8s .5s 2}
+.btn,.chip,.getb,.dl,.chs a{transition:transform .12s,filter .2s,background .2s,border-color .2s}.btn:active,.chip:active,.getb:active,.dl:active{transform:scale(.96)}
+.getb{animation:pp .5s .2s both}.onl{animation:fdd .6s both}.onl b{display:inline-block;animation:bnc 2.4s infinite}
+.cmi,.ad{animation:in .4s both}.mc:active .p{transform:scale(.97)}.p{transition:transform .2s,box-shadow .2s}.mc:hover .p{box-shadow:0 12px 26px rgba(0,0,0,.5)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
