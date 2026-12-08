@@ -10,6 +10,8 @@
 // /REPO/manhwa/123/456/  ->  /REPO/?manhwa=123&chapter=456  (asosiy sahifa shu yerda ishlaydi)
 (function () {
   if (/^\/yuklab-olish\/?$/i.test(location.pathname)) { location.replace("/Yuklab-Olish/"); return; }
+  var rr = location.pathname.match(/^\/reels\/([a-f0-9]{6,20})\/?$/i);
+  if (rr) { location.replace("/?r=" + rr[1]); return; }
   var pr = location.pathname.match(/^(.*?)\/profile\/?$/i);
   if (pr) { location.replace(pr[1] + "/?p=profile"); return; }
   var m = location.pathname.match(/^(.*?)\/(manga|manhwa|manhua|novella)\/([^\/]+)(?:\/(\d+))?\/?$/i);

@@ -30,7 +30,9 @@
     <section class="panel">
       <h3>Yangi manga</h3>
       <label>Nomi *</label><input id="m_t">
+      <div class="r2"><div><label>Inglizcha nomi</label><input id="m_en"></div><div><label>Ruscha nomi</label><input id="m_ru"></div></div>
       <label>Tavsif</label><textarea id="m_d" rows="3"></textarea>
+      <label>Teglar (vergul bilan)</label><input id="m_tg" placeholder="qilich, sehr, qasos">
       <div class="r2"><div><label>Muallif</label><input id="m_a"></div><div><label>Janrlar (vergul bilan)</label><input id="m_g" placeholder="Drama, Sarguzasht"></div></div>
       <div class="r2"><div><label>Turi</label><select id="m_ty"><option>Manhwa</option><option>Manga</option><option>Manhua</option><option>Novella</option></select></div>
         <div><label>Holati</label><select id="m_st"><option>Ongoing</option><option>Tugallangan</option></select></div>
@@ -121,8 +123,8 @@
     $("mk").disabled = true;
     try {
       var cv = ""; if ($("m_c").files[0]) { log("Muqova yuklanmoqda..."); cv = await upBlob(await cover($("m_c").files[0]), "image/jpeg"); }
-      var j = await J("/api/admin/manga", { method: "POST", json: { title: title, desc: $("m_d").value, author: $("m_a").value, genres: $("m_g").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), type: $("m_ty").value, status: $("m_st").value, age: +$("m_ag").value, cover: cv } });
-      log("✓ Manga qo'shildi (ID " + j.id + ")"); ["m_t", "m_d", "m_a", "m_g"].forEach(function (i) { $(i).value = ""; }); $("m_c").value = ""; await loadList(); $("c_m").value = j.id;
+      var j = await J("/api/admin/manga", { method: "POST", json: { title: title, titleEn: $("m_en").value.trim(), titleRu: $("m_ru").value.trim(), tags: $("m_tg").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), desc: $("m_d").value, author: $("m_a").value, genres: $("m_g").value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), type: $("m_ty").value, status: $("m_st").value, age: +$("m_ag").value, cover: cv } });
+      log("✓ Manga qo'shildi (ID " + j.id + ")"); ["m_t", "m_en", "m_ru", "m_tg", "m_d", "m_a", "m_g"].forEach(function (i) { $(i).value = ""; }); $("m_c").value = ""; await loadList(); $("c_m").value = j.id;
     } catch (e) { log("Xato: " + e.message); }
     $("mk").disabled = false;
   };
