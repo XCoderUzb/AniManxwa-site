@@ -22,7 +22,7 @@ const items = list.filter(m => m && m.title && !(m.age >= 18)).map(m => {
   const cs = m.chapters || [], chs = cs.filter(c => c.num != null).map(c => ({ n: c.num, v: !!c.vip })).sort((a, b) => a.n - b.n), at = cs.reduce((a, c) => Math.max(a, c.at || 0), m.at || 0);
   let type = String(m.type || "manga").toLowerCase(); if (!TYPES.includes(type)) type = "manga";
   let s = slug(m.title) || String(m.id); if (seen.has(type + "/" + s)) s += "-" + m.id; seen.add(type + "/" + s);
-  return { id: m.id, title: m.title, type, slug: s, desc: m.desc || "", genres: m.genres || [], author: m.author || "", status: m.status || "", rating: m.rating || 0, reads: m.reads || 0, n: cs.length, chs, at, cover: /^https:\/\//.test(m.cover || "") ? m.cover : "" };
+  return { id: m.id, title: m.title, type, slug: s, desc: m.desc || "", genres: m.genres || [], tags: m.tags || [], en: m.titleEn || "", ru: m.titleRu || "", author: m.author || "", status: m.status || "", rating: m.rating || 0, reads: m.reads || 0, n: cs.length, chs, at, cover: /^https:\/\//.test(m.cover || "") ? m.cover : "" };
 }).sort((a, b) => b.at - a.at);
 if (!items.length) { console.log("Ko'rsatiladigan manga yo'q"); process.exit(0); }
 const fmtN = n => n < 1e3 ? String(n) : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M", vw = m => m.reads >= 1 ? " · 👁 " + fmtN(m.reads) : "";
@@ -41,17 +41,19 @@ fs.writeFileSync("index.html", idx);
 // ---- har bir asar uchun sahifa ----
 const tpl = idx;
 for (const m of items) {
-  const title = `${m.title} o'qish — AniManxwa`, link = url(m), img = m.cover || SITE + "/icon.png";
-  const desc = clip(m.desc, 155) || `${m.title} — ${m.genres.slice(0, 3).join(", ")} ${cap(m.type)}. ${m.n} bob. AniManxwa ilovasida o'zbek tilida o'qing.`;
-  const ld = { "@context": "https://schema.org", "@type": "ComicSeries", name: m.title, description: clip(m.desc, 300) || desc, image: img, genre: m.genres, inLanguage: "uz", url: link, ...(m.author ? { author: { "@type": "Person", name: m.author } } : {}) };
+  const title = `${m.title}${m.en ? " (" + m.en + ")" : ""} o'qish — AniManxwa`, link = url(m), img = m.cover || SITE + "/icon.png";
+  const alts = [m.en, m.ru].filter(Boolean), desc = clip(m.desc, 155) || `${m.title}${alts.length ? " (" + alts.join(", ") + ")" : ""} — ${m.genres.slice(0, 3).join(", ")} ${cap(m.type)}. ${m.n} bob. AniManxwa ilovasida o'zbek tilida o'qing.`;
+  const ld = { "@context": "https://schema.org", "@type": "ComicSeries", name: m.title, description: clip(m.desc, 300) || desc, image: img, genre: m.genres, ...(alts.length ? { alternateName: alts } : {}), keywords: m.tags.join(", "), inLanguage: "uz", url: link, ...(m.author ? { author: { "@type": "Person", name: m.author } } : {}) };
   const rel = items.filter(x => x !== m).slice(0, 12).map(x => `<a href="/${x.type}/${x.slug}/">${esc(x.title)}</a>`).join("");
   const body = `<main id="land" class="panel seo">
   ${m.cover ? `<img class="scov" src="${esc(m.cover)}" alt="${esc(m.title)} muqovasi" width="200" height="286">` : ""}
   <p id="label" class="label">${esc(cap(m.type))}</p>
   <h1 id="title">${esc(m.title)}</h1>
+  ${alts.length ? `<p class="alt">${alts.map(esc).join(" · ")}</p>` : ""}
   <p class="meta">★ ${m.rating ? m.rating.toFixed(1) : "-"} · ${m.n} bob${vw(m)}${m.status ? " · " + esc(m.status) : ""}${m.author ? " · " + esc(m.author) : ""}</p>
   <p id="sub">${esc(clip(m.desc, 600))}</p>
-  <p class="genres">${m.genres.map(g => `<span>${esc(g)}</span>`).join("")}</p>
+  ${m.genres.length ? `<p class="chl">Janr:</p><p class="genres">${m.genres.map(g => `<a href="/?janr=${encodeURIComponent(g.replace(/ /g, "-"))}">${esc(g)}</a>`).join("")}</p>` : ""}
+  ${m.tags.length ? `<p class="chl">Teg:</p><p class="genres">${m.tags.map(t => `<a href="/?teg=${encodeURIComponent(t.replace(/ /g, "-"))}">#${esc(t)}</a>`).join("")}</p>` : ""}
   <h2 class="chh">Boblar</h2>
   <div class="chs">${m.chs.slice(-120).reverse().map(x => `<a href="${READER}/${m.type}/${m.slug}/${x.n}">${x.n}-bob${x.v ? " 🔒" : ""}</a>`).join("")}</div>
   <a class="btn main" href="${READER}/${m.type}/${m.slug}/">📖 Saytda o'qish</a>
