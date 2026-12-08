@@ -105,3 +105,12 @@ a{color:inherit}h3{margin:18px 0 10px;font-size:18px}
 .getb{animation:pp .5s .2s both}.onl{animation:fdd .6s both}.onl b{display:inline-block;animation:bnc 2.4s infinite}
 .cmi,.ad{animation:in .4s both}.mc:active .p{transform:scale(.97)}.p{transition:transform .2s,box-shadow .2s}.mc:hover .p{box-shadow:0 12px 26px rgba(0,0,0,.5)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.alt{color:var(--mu);margin:0 0 6px;font-size:14px}
+.chl{margin:12px 0 2px;color:var(--mu);font:700 12px system-ui;text-transform:uppercase;letter-spacing:.05em;text-align:left}
+.genres a{display:inline-block;margin:3px 4px 3px 0;padding:4px 11px;border-radius:99px;background:#222228;font-size:12px;text-decoration:none;transition:background .2s,transform .12s}
+.genres a:hover{background:var(--rd)}.genres a:active{transform:scale(.95)}
+.rvid{width:100%;max-height:60vh;border-radius:14px;background:#000;margin:8px 0}
+.cmx{display:flex;gap:14px;margin-top:4px}.cmq{background:none;border:0;color:var(--mu);font:600 12px system-ui;padding:2px 0;cursor:pointer}
+.cmrp{margin-top:6px}.cmi.sub{border-top:0;padding:8px 0 0}.cmi.sub .cma{width:26px;height:26px}.cmi.sub .cma img{width:26px;height:26px}
+#hint a{margin-left:4px}
