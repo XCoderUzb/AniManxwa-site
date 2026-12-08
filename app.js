@@ -36,23 +36,38 @@
   function openApp(auto, p) {
     var pth = p || path;
     if (android) {
-      var fb = dl || location.href;
+      var fb = (A.reader && pth.indexOf("profile") !== 0) ? A.reader + "/" + pth : (dl || location.href); // ilova yo'q bo'lsa saytda ochiladi
       location.href = "intent://" + pth + "#Intent;scheme=" + A.scheme + ";package=" + A.androidPackage + ";S.browser_fallback_url=" + encodeURIComponent(fb) + ";end";
     } else location.href = A.scheme + "://" + pth;
   }
-  function openCard(p) {
-    if (android || (ios && d.ios)) return openApp(false, p); // ilova yo'q bo'lsa, Android o'zi yuklab olishga o'tkazadi
-    if (win && own) { // Windows: ilova o'rnatilgan bo'lsa brauzer so'raydi; ochilmasa yuklab olish havolasi chiqadi
+  function openCard(p) { // ilova o'rnatilgan bo'lsa ilovada, bo'lmasa saytda (o'qish oynasi) ochiladi
+    var web = A.reader ? A.reader + "/" + p + "/" : (dl || "#");
+    if (android || (ios && d.ios)) return openApp(false, p); // ilova yo'q bo'lsa, brauzer saytga o'tadi
+    if (win && own) { // Windows: ilova bo'lsa brauzer so'raydi; bo'lmasa pastda "Saytda ochish" chiqadi
       var blurred = false;
       window.addEventListener("blur", function () { blurred = true; }, { once: true });
       location.href = A.scheme + "://" + p;
-      setTimeout(function () { if (!blurred && !document.hidden) { $("hdl").href = own; $("hint").hidden = false; } }, 2500);
+      setTimeout(function () { if (!blurred && !document.hidden) { $("hweb").href = web; $("hdl").href = own; $("hint").hidden = false; } }, 2200);
       return;
     }
-    if (dl) location.href = dl;
+    location.href = web;
   }
 
   // ================= havola sahifasi (manhwa/nom/5 yoki Profile) =================
+  var rid = q.get("r");
+  if (rid && /^[a-f0-9]{6,20}$/.test(rid) && A.api) { // ulashilgan reels
+    $("home").hidden = true; $("land").hidden = false; $("label").textContent = "Reels"; $("title").textContent = "Yuklanmoqda..."; $("sub").textContent = "";
+    $("get2").href = dl || "#"; if (!dl) $("get2").hidden = true;
+    fetch(A.api.replace(/\/+$/, "") + "/api/reel/" + rid).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw Error(j.error); return j; }); }).then(function (j) {
+      var p = String(j.mty || "manga").toLowerCase() + "/" + slug(j.mt);
+      $("title").textContent = j.mt; $("sub").textContent = j.title || j.text || "";
+      var v = document.createElement("video"); v.src = j.src; v.controls = true; v.autoplay = true; v.muted = true; v.loop = true; v.setAttribute("playsinline", ""); if (j.cv) v.poster = j.cv; v.className = "rvid";
+      $("sub").parentNode.insertBefore(v, $("sub").nextSibling);
+      if (A.reader) { $("web").href = A.reader + "/" + p + "/"; $("web").hidden = false; }
+      if (android || win || (ios && d.ios)) { $("open").hidden = false; $("open").textContent = "📖 Ilovada o'qish"; $("open").onclick = function (e) { e.preventDefault(); openApp(false, p); }; }
+    }).catch(function (e) { $("title").textContent = "Reels topilmadi"; $("sub").textContent = e.message || ""; });
+    return;
+  }
   if (id || prof) {
     $("home").hidden = true; $("land").hidden = false;
     var nice = id ? decodeURIComponent(id).replace(/-/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : "";
@@ -75,29 +90,46 @@
   // ================= fikrlar (SEO sahifada) =================
   function initComments() {
     var box = $("cmx"); if (!box || !A.api) return;
-    var api = A.api.replace(/\/+$/, ""), mid = window.AXP.id, tok = "", user = null, last = 0;
-    try { var s0 = JSON.parse(localStorage.getItem("axg") || "null"); if (s0) { tok = s0.t; user = s0.u; } } catch (e) { }
+    var api = A.api.replace(/\/+$/, ""), mid = window.AXP.id, tok = "", last = 0;
+    try { var s0 = JSON.parse(localStorage.getItem("axg") || "null"); if (s0) tok = s0.t; } catch (e) { }
     var cidG = A.gclient; fetch(api + "/api/auth/cfg").then(function (r) { return r.json(); }).then(function (j) { if (j.gclient) cidG = j.gclient; }).catch(function () { });
     var gs = document.createElement("script"); gs.src = "https://accounts.google.com/gsi/client"; gs.async = true; document.head.appendChild(gs);
     var hd = function () { var o = { "Content-Type": "application/json" }; if (tok) o["X-Auth"] = tok; return o; };
     var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
     var ago = function (t) { var s = Math.max(0, (Date.now() - t) / 1e3); return s < 60 ? "hozirgina" : s < 3600 ? Math.floor(s / 60) + " daqiqa oldin" : s < 86400 ? Math.floor(s / 3600) + " soat oldin" : s < 2592e3 ? Math.floor(s / 86400) + " kun oldin" : new Date(t).toLocaleDateString(); };
-    function item(x) {
-      var r = el("div", "cmi"), a = el("div", "cma"), b = el("div", "cmb");
-      if (x.pic) { var im = el("img"); im.src = x.pic; im.referrerPolicy = "no-referrer"; im.alt = ""; a.appendChild(im); } else a.textContent = (x.name || "?").charAt(0).toUpperCase();
-      b.appendChild(el("b", "", x.name)); b.appendChild(document.createTextNode(" ")); b.appendChild(el("small", "", ago(x.at)));
-      if (x.mine) { var d = el("button", "cmd", "🗑"); d.onclick = function () { if (!confirm("Fikr o'chirilsinmi?")) return; fetch(api + "/api/comments/" + x.id, { method: "DELETE", headers: hd() }).then(function () { r.remove(); }); }; b.appendChild(d); }
-      b.appendChild(el("p", "", x.text)); r.appendChild(a); r.appendChild(b); return r;
-    }
+    var jf = function (r) { return r.json().then(function (j) { if (!r.ok) throw Error(j.error || "Xato"); return j; }); };
     function signIn() {
       if (!window.google || !google.accounts) return alert("Google yuklanmadi, sahifani yangilang.");
       google.accounts.oauth2.initTokenClient({ client_id: cidG, scope: "openid email profile", callback: function (r) {
         if (!r || !r.access_token) return;
-        fetch(api + "/api/auth/web", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: r.access_token }) })
-          .then(function (x) { return x.json().then(function (j) { if (!x.ok) throw Error(j.error); return j; }); })
-          .then(function (j) { tok = j.token; user = j.user; localStorage.setItem("axg", JSON.stringify({ t: tok, u: user })); draw(); })
-          .catch(function (e) { alert(e.message || "Kirib bo'lmadi"); });
+        fetch(api + "/api/auth/web", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: r.access_token }) }).then(jf)
+          .then(function (j) { tok = j.token; localStorage.setItem("axg", JSON.stringify({ t: tok, u: j.user })); draw(); }).catch(function (e) { alert(e.message || "Kirib bo'lmadi"); });
       } }).requestAccessToken();
+    }
+    function item(x, sub) {
+      var r = el("div", "cmi" + (sub ? " sub" : "")), a = el("div", "cma"), b = el("div", "cmb"), rp = el("div", "cmrp"), ac = el("div", "cmx"), pid = x.p || x.id;
+      if (x.pic) { var im = el("img"); im.src = x.pic; im.referrerPolicy = "no-referrer"; im.alt = ""; a.appendChild(im); } else a.textContent = (x.name || "?").charAt(0).toUpperCase();
+      b.appendChild(el("b", "", x.name)); b.appendChild(document.createTextNode(" ")); b.appendChild(el("small", "", ago(x.at)));
+      if (x.mine) { var d = el("button", "cmd", "🗑"); d.onclick = function () { if (!confirm("Fikr o'chirilsinmi?")) return; fetch(api + "/api/comments/" + x.id, { method: "DELETE", headers: hd() }).then(function () { r.remove(); }); }; b.appendChild(d); }
+      b.appendChild(el("p", "", x.text));
+      var rb = el("button", "cmq", "Javob berish");
+      rb.onclick = function () {
+        if (!tok) return signIn(); if (rp.querySelector("textarea")) return;
+        var f = el("div", "cmf"), ta = el("textarea"), sb = el("button", "btn main", "Yuborish"); ta.maxLength = 600; ta.rows = 2; ta.placeholder = "Javobingiz..."; if (sub) ta.value = "@" + x.name + " ";
+        sb.onclick = function () { var t = ta.value.trim(); if (t.length < 2) return; sb.disabled = true;
+          fetch(api + "/api/comments", { method: "POST", headers: hd(), body: JSON.stringify({ m: mid, c: 0, p: pid, text: t }) }).then(jf).then(function (y) { f.remove(); (sub ? r.parentNode : rp).appendChild(item(y, true)); }).catch(function (e) { alert(e.message); sb.disabled = false; }); };
+        f.appendChild(ta); f.appendChild(sb); rp.insertBefore(f, rp.firstChild);
+      };
+      ac.appendChild(rb);
+      if (!sub && x.rc) {
+        var tb = el("button", "cmq", "▾ " + x.rc + " ta javob");
+        tb.onclick = function () {
+          if (rp.dataset.ok) { Array.prototype.slice.call(rp.querySelectorAll(".cmi.sub")).forEach(function (e) { e.remove(); }); delete rp.dataset.ok; tb.textContent = "▾ " + x.rc + " ta javob"; return; }
+          fetch(api + "/api/comments?m=" + mid + "&c=0&p=" + x.id, { headers: hd() }).then(jf).then(function (j) { j.list.forEach(function (y) { rp.appendChild(item(y, true)); }); rp.dataset.ok = 1; tb.textContent = "▴ Yashirish"; }).catch(function () { });
+        };
+        ac.appendChild(tb);
+      }
+      b.appendChild(ac); b.appendChild(rp); r.appendChild(a); r.appendChild(b); return r;
     }
     function load(before, list, more) {
       fetch(api + "/api/comments?m=" + mid + "&c=0" + (before ? "&before=" + before : ""), { headers: hd() }).then(function (r) { return r.json(); }).then(function (j) {
@@ -109,10 +141,9 @@
       box.textContent = ""; box.appendChild(el("h2", "chh", "Fikrlar"));
       var list = el("div", "cml"), more = el("button", "btn", "Yana"); more.hidden = true; more.onclick = function () { load(last, list, more); };
       if (tok) {
-        var f = el("div", "cmf"), ta = el("textarea"); ta.maxLength = 600; ta.rows = 2; ta.placeholder = "Fikringizni yozing...";
-        var b = el("button", "btn main", "Yuborish");
+        var f = el("div", "cmf"), ta = el("textarea"), b = el("button", "btn main", "Yuborish"); ta.maxLength = 600; ta.rows = 2; ta.placeholder = "Fikringizni yozing...";
         b.onclick = function () { var t = ta.value.trim(); if (t.length < 2) return; b.disabled = true;
-          fetch(api + "/api/comments", { method: "POST", headers: hd(), body: JSON.stringify({ m: mid, c: 0, text: t }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw Error(j.error); return j; }); })
+          fetch(api + "/api/comments", { method: "POST", headers: hd(), body: JSON.stringify({ m: mid, c: 0, text: t }) }).then(jf)
             .then(function (x) { ta.value = ""; var p = list.querySelector("p.note"); if (p) p.remove(); list.insertBefore(item(x), list.firstChild); })
             .catch(function (e) { alert(e.message); }).then(function () { b.disabled = false; }); };
         f.appendChild(ta); f.appendChild(b); box.appendChild(f);
@@ -123,8 +154,8 @@
   }
 
   // ================= katalog =================
-  var slug = function (t) { return String(t).toLowerCase().replace(/[ʻ'’‘`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
-  var all = [], gsel = "", qs = "";
+  function slug(t) { return String(t).toLowerCase().replace(/[ʻ'’‘`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); } // funksiya e\'loni: fayl boshidan boshlab ishlaydi
+  var all = [], gsel = "", tsel = "", qs = "", qjan = q.get("janr"), qteg = q.get("teg");
   var views = function (n) { n = n || 0; return n < 1 ? "" : " · 👁 " + (n < 1e3 ? n : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(".0", "") + "K" : (n / 1e6).toFixed(1).replace(".0", "") + "M"); };
 
   // yuklab olish tugmalari
@@ -133,7 +164,7 @@
 
   var norm = function (m) { // faqat kerakli maydonlar (kesh kichik bo'lsin)
     var cs = m.chapters || [], at = cs.reduce(function (a, c) { return Math.max(a, c.at || 0); }, m.at || 0);
-    return { id: m.id, title: m.title, type: m.type, cover: (m.cover && m.cover.indexOf("data:") === 0 && m.cover.length > 40000) ? "" : m.cover, rating: m.rating || 0, reads: m.reads || 0, n: cs.length || m.n || 0, at: at, genres: m.genres || [], age: +m.age || 0, fresh: m.status === "Ongoing" && cs.some(function (c) { return Date.now() - (c.at || 0) < 2592e5; }) || !!m.fresh };
+    return { id: m.id, title: m.title, type: m.type, cover: (m.cover && m.cover.indexOf("data:") === 0 && m.cover.length > 40000) ? "" : m.cover, rating: m.rating || 0, reads: m.reads || 0, n: cs.length || m.n || 0, at: at, genres: m.genres || [], tags: m.tags || [], alt: [m.titleEn, m.titleRu].filter(Boolean).join(" "), age: +m.age || 0, fresh: m.status === "Ongoing" && cs.some(function (c) { return Date.now() - (c.at || 0) < 2592e5; }) || !!m.fresh };
   };
   var msg = function (t) { $("msg").textContent = t || ""; };
   function card(m) {
@@ -151,7 +182,8 @@
     return a;
   }
   function showGrid() {
-    var l = all.filter(function (m) { return (!gsel || m.genres.indexOf(gsel) > -1) && (!qs || String(m.title).toLowerCase().indexOf(qs) > -1); });
+    var l = all.filter(function (m) { return (!gsel || m.genres.some(function (x) { return slug(x) === slug(gsel); })) && (!tsel || m.tags.some(function (x) { return slug(x) === slug(tsel); })) && (!qs || String(m.title + " " + m.alt + " " + m.tags.join(" ")).toLowerCase().indexOf(qs) > -1); });
+    $("gh").textContent = gsel ? "Janr: " + gsel : tsel ? "Teg: #" + tsel : "Mangalar";
     var g = $("grid"); g.innerHTML = ""; l.forEach(function (m, i) { g.appendChild(card(m)); if (i === 11) adSlot(g); });
     if (all.length) msg(l.length ? "" : "Hech narsa topilmadi");
   }
@@ -160,7 +192,7 @@
     var gs = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 14), c = $("chips"); c.innerHTML = "";
     [""].concat(gs).forEach(function (g) {
       var b = document.createElement("button"); b.className = "chip" + (g === gsel ? " on" : ""); b.textContent = g || "Hammasi";
-      b.onclick = function () { gsel = g; showChips(); showGrid(); }; c.appendChild(b);
+      b.onclick = function () { gsel = g; tsel = ""; try { history.replaceState(null, "", g ? "/?janr=" + encodeURIComponent(g.replace(/ /g, "-")) : "/"); } catch (e) { } showChips(); showGrid(); }; c.appendChild(b);
     });
   }
   function showCar() {
@@ -190,7 +222,8 @@
   }, 3800);
   $("q").oninput = function () { qs = this.value.trim().toLowerCase(); showGrid(); };
 
-  function apply(l) { all = l.sort(function (a, b) { return b.at - a.at; }); showCar(); showChips(); showGrid(); }
+  function pick(key, val) { for (var i = 0; i < all.length; i++) { var a = all[i][key]; for (var j = 0; j < a.length; j++) if (slug(a[j]) === slug(val)) return a[j]; } return String(val).replace(/-/g, " "); }
+  function apply(l) { all = l.sort(function (a, b) { return b.at - a.at; }); if (qjan) gsel = pick("genres", qjan); if (qteg) tsel = pick("tags", qteg); showCar(); showChips(); showGrid(); }
 
   // oldingi ro'yxat darrov ko'rinadi (server uxlab qolgan bo'lsa ham)
   var g0 = $("grid"); if (!g0.children.length) for (var i = 0; i < 6; i++) { var sk = document.createElement("div"); sk.className = "sk"; g0.appendChild(sk); }
