@@ -18,6 +18,7 @@
 
   $("get").href = dl || "#";
   if (!dl) $("get").hidden = true;
+  if ($("pfl")) { if (A.reader) $("pfl").href = A.reader + "/?p=profile"; else $("pfl").hidden = true; }
 
   // ---- saytda hozir nechta foydalanuvchi bor (har 30 soniyada ping) ----
   (function () {
