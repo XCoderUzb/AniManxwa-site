@@ -25,6 +25,8 @@
     <h3>Kirish</h3>
     <label>Admin paroli</label><input id="pw" type="password" autocomplete="off">
     <button class="btn main" id="go">Kirish</button>
+    <button class="btn" id="gotr" style="margin-top:8px">Tarjimon sifatida kirish (akkaunt bilan)</button>
+    <p class="note">Tarjimon uchun avval <a href="https://read.zerion.uz/?p=profile" style="color:#ff8a93">read.zerion.uz</a> da profilingizga kiring.</p>
   </section>
   <div id="app" hidden>
     <section class="panel">
@@ -56,16 +58,19 @@
 <script>
 (function () {
   var A = window.APP, api = (A.api || "").replace(/\/+$/, ""), $ = function (i) { return document.getElementById(i); };
+  function ckGet() { var m = document.cookie.match(/(?:^|; )axs=([^;]*)/); if (!m) return null; try { return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); } catch (e) { return null; } }
+  var mode = "adm", ses = null, trIds = null, hdr = function () { return mode === "tr" ? { "X-Auth": ses.t } : { Authorization: "Bearer " + tok }; };
   var tok = sessionStorage.getItem("axa") || "", list = [], MAXW = 1440, CUT = 1500, MAXB = 1.6e6;
   var log = function (t) { $("log").textContent = t || ""; };
   if (!api) { $("login").textContent = "config.js ichida api manzili yo'q."; return; }
   function J(path, o) {
-    o = o || {}; var h = { Authorization: "Bearer " + tok }; if (o.json) { h["Content-Type"] = "application/json"; o.body = JSON.stringify(o.json); }
+    o = o || {}; var h = hdr(); if (o.json) { h["Content-Type"] = "application/json"; o.body = JSON.stringify(o.json); }
     return fetch(api + path, { method: o.method || "GET", headers: h, body: o.body }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Error(j.error || "Xato " + r.status); return j; }); });
   }
   function show(on) { $("login").hidden = on; $("app").hidden = !on; $("out").hidden = !on; }
   function loadList() {
     return J("/api/manga").then(function (l) {
+      if (mode === "tr" && trIds) l = l.filter(function (m) { return trIds.indexOf(m.id) > -1; });
       list = l; $("c_m").innerHTML = ""; l.slice().sort(function (a, b) { return b.id - a.id; }).forEach(function (m) { var o = document.createElement("option"); o.value = m.id; o.textContent = m.title + " (" + m.type + ")"; $("c_m").appendChild(o); });
     });
   }
@@ -77,6 +82,10 @@
       .catch(function (e) { alert(e.message === "Failed to fetch" ? "Serverga ulanib bo'lmadi (Render uxlayotgan bo'lishi mumkin, 30 soniyadan keyin qayta urining)" : e.message); })
       .then(function () { $("go").disabled = false; });
   };
+  $("gotr").onclick = function () {
+    ses = ckGet(); if (!ses || !ses.t) return alert("Avval read.zerion.uz/?p=profile sahifasida akkauntingizga kiring.");
+    mode = "tr"; J("/api/tr/mine").then(function (j) { if (!j.active) throw Error("Tarjimonlik faol emas. Ilovada hamyondan «Tarjimon bo'lish» ni sotib oling."); trIds = j.ids; show(true); return loadList(); }).catch(function (e) { mode = "adm"; alert(e.message); });
+  };
   $("out").onclick = function () { sessionStorage.removeItem("axa"); tok = ""; show(false); };
   if (tok) { show(true); loadList().catch(function () { sessionStorage.removeItem("axa"); tok = ""; show(false); }); }
 
@@ -84,12 +93,12 @@
   function upBlob(b, type) {
     var t = 0;
     function direct() { // avval to'g'ridan-to'g'ri R2 ga (tez va katta fayllar uchun), bo'lmasa server orqali
-      return fetch(api + "/api/admin/sign", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ type: type }) })
+      return fetch(api + "/api/admin/sign", { method: "POST", headers: Object.assign(hdr(), { "Content-Type": "application/json" }), body: JSON.stringify({ type: type }) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw Error(j.error || "sign " + r.status); return j; }); })
         .then(function (sg) { return fetch(sg.url, { method: "PUT", headers: { "Content-Type": type }, body: b }).then(function (r) { if (!r.ok) throw Error("R2 " + r.status); return sg.pub; }); });
     }
     function proxy() {
-      return fetch(api + "/api/admin/up", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": type }, body: b })
+      return fetch(api + "/api/admin/up", { method: "POST", headers: Object.assign(hdr(), { "Content-Type": type }), body: b })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Error(j.error || "Yuklash xatosi " + r.status); return j.url; }); });
     }
     function one() { return direct().catch(function () { return proxy(); }).catch(function (e) { if (++t < 3) return one(); throw e; }); }
