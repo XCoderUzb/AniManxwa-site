@@ -1,7 +1,11 @@
 (function () {
   var A = window.APP, ua = navigator.userAgent, d = A.downloads || {};
   var $ = function (i) { return document.getElementById(i); };
-  var android = /Android/i.test(ua);
+  // ---- umumiy kirish sessiyasi: zerion.uz va read.zerion.uz bir xil cookie'dan foydalanadi ----
+  function ckGet() { var m = document.cookie.match(/(?:^|; )axs=([^;]*)/); if (!m) return null; try { return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))))); } catch (e) { return null; } }
+  function ckSet(o) { try { var v = btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_"); document.cookie = "axs=" + v + "; Path=/; Max-Age=7776000; SameSite=Lax; Secure" + (/(^|\.)zerion\.uz$/.test(location.hostname) ? "; Domain=.zerion.uz" : ""); } catch (e) { } }
+  function ckDel() { document.cookie = "axs=; Path=/; Max-Age=0; SameSite=Lax; Secure" + (/(^|\.)zerion\.uz$/.test(location.hostname) ? "; Domain=.zerion.uz" : ""); }
+  var SES = ckGet(), android = /Android/i.test(ua);
   var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var win = /Windows/i.test(ua);
   var webview = /; wv\)|FBAN|FBAV|Instagram|Line\//i.test(ua); // ilova ichidagi brauzerlar
@@ -18,7 +22,7 @@
 
   $("get").href = dl || "#";
   if (!dl) $("get").hidden = true;
-  if ($("pfl")) { if (A.reader) $("pfl").href = A.reader + "/?p=profile"; else $("pfl").hidden = true; }
+  if ($("pfl")) { if (A.reader) { $("pfl").href = A.reader + "/?p=profile"; $("pfl").innerHTML = SES && SES.u && SES.u.picture ? '<img class="av" alt="Profil" referrerpolicy="no-referrer" src="' + String(SES.u.picture).replace(/"/g, "") + '">' : "👤"; } else $("pfl").hidden = true; }
 
   // ---- saytda hozir nechta foydalanuvchi bor (har 30 soniyada ping) ----
   (function () {
@@ -93,6 +97,7 @@
     var box = $("cmx"); if (!box || !A.api) return;
     var api = A.api.replace(/\/+$/, ""), mid = window.AXP.id, tok = "", last = 0;
     try { var s0 = JSON.parse(localStorage.getItem("axg") || "null"); if (s0) tok = s0.t; } catch (e) { }
+    var ss0 = ckGet(); if (ss0 && ss0.t) tok = ss0.t;
     var cidG = A.gclient; fetch(api + "/api/auth/cfg").then(function (r) { return r.json(); }).then(function (j) { if (j.gclient) cidG = j.gclient; }).catch(function () { });
     var gs = document.createElement("script"); gs.src = "https://accounts.google.com/gsi/client"; gs.async = true; document.head.appendChild(gs);
     var hd = function () { var o = { "Content-Type": "application/json" }; if (tok) o["X-Auth"] = tok; return o; };
@@ -104,7 +109,7 @@
       google.accounts.oauth2.initTokenClient({ client_id: cidG, scope: "openid email profile", callback: function (r) {
         if (!r || !r.access_token) return;
         fetch(api + "/api/auth/web", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: r.access_token }) }).then(jf)
-          .then(function (j) { tok = j.token; localStorage.setItem("axg", JSON.stringify({ t: tok, u: j.user })); draw(); }).catch(function (e) { alert(e.message || "Kirib bo'lmadi"); });
+          .then(function (j) { tok = j.token; localStorage.setItem("axg", JSON.stringify({ t: tok, u: j.user })); ckSet({ t: j.token, u: j.user, id: j.uid }); draw(); }).catch(function (e) { alert(e.message || "Kirib bo'lmadi"); });
       } }).requestAccessToken();
     }
     function item(x, sub) {
@@ -228,7 +233,7 @@
 
   // oldingi ro'yxat darrov ko'rinadi (server uxlab qolgan bo'lsa ham)
   var g0 = $("grid"); if (!g0.children.length) for (var i = 0; i < 6; i++) { var sk = document.createElement("div"); sk.className = "sk"; g0.appendChild(sk); }
-  try { var c0 = JSON.parse(localStorage.getItem("axs") || "null"); if (Array.isArray(c0) && c0.length) apply(c0); } catch (e) { }
+  try { var c0 = JSON.parse(localStorage.getItem(SES && SES.t ? "axsa" : "axs") || "null"); if (Array.isArray(c0) && c0.length) apply(c0); } catch (e) { }
 
   // ---- reklama (ilovadagi bilan bir xil, serverdan) ----
   var ADS = [], AI = 0, adv = {}, api = "";
@@ -262,9 +267,9 @@
   if (!A.api) { g0.innerHTML = ""; return msg("Sayt hali sozlanmagan: config.js ichida api manzili yo'q."); }
   api = A.api.replace(/\/+$/, "");
   (function load(n) {
-    fetch(api + "/api/manga").then(function (r) { return r.json(); }).then(function (l) {
+    fetch(api + "/api/manga", { headers: SES && SES.t ? { "X-Auth": SES.t } : {} }).then(function (r) { return r.json(); }).then(function (l) {
       if (!Array.isArray(l)) throw 0;
-      var s = l.map(norm); try { localStorage.setItem("axs", JSON.stringify(s)); } catch (e) { }
+      var s = l.map(norm); try { localStorage.setItem(SES && SES.t ? "axsa" : "axs", JSON.stringify(s)); } catch (e) { }
       apply(s); loadAds(); if (!s.length) { g0.innerHTML = ""; msg("Hozircha mangalar yo'q."); }
     }).catch(function () {
       if (n < 6) { if (!all.length) msg("Server uyg'onmoqda, bir oz kuting..."); setTimeout(function () { load(n + 1); }, 6000); }
