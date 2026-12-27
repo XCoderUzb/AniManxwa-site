@@ -2,7 +2,7 @@
 window.APP = {
   name: "AniManxwa",
   tagline: "Manxwa va manhwalarni qulay o'qing",
-  api: "https://api.zerion.uz",                              // <-- Server API manzili, SAYT va Google kirish uchun SHART
+  api: window.ANIMANXWA_API || "https://api.zerion.uz",      // Markaziy sozlama orqali olinadi; API manzili ishlamasa fallback.
   gclient: "111156584569-1ibofbvdkmbopfek29v2v91brvup05vt.apps.googleusercontent.com", // Google OAuth Client ID (maxfiy emas)
   birthday: false,                      // false: hamma Google bilan kira oladi, tug'ilgan sana ilovada bir marta kiritiladi. true: sana Google dan olinadi (Google tekshiruvi kerak)
   site: "https://zerion.uz",
