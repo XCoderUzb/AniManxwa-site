@@ -161,7 +161,7 @@
 
   // ================= katalog =================
   function slug(t) { return String(t).toLowerCase().replace(/[ʻ'’‘`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); } // funksiya e\'loni: fayl boshidan boshlab ishlaydi
-  var all = [], gsel = "", tsel = "", qs = "", qjan = q.get("janr"), qteg = q.get("teg");
+  var all = [], gsel = "", tsel = "", qs = "", qjan = q.get("janr"), qteg = q.get("teg"), flt = ["muallif", "holat", "tur", "yil"].filter(function (k) { return q.get(k); }).map(function (k) { return [k, q.get(k).trim().toLowerCase()]; });
   var views = function (n) { n = n || 0; return n < 1 ? "" : " · 👁 " + (n < 1e3 ? n : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(".0", "") + "K" : (n / 1e6).toFixed(1).replace(".0", "") + "M"); };
 
   // yuklab olish tugmalari
@@ -170,7 +170,7 @@
 
   var norm = function (m) { // faqat kerakli maydonlar (kesh kichik bo'lsin)
     var cs = m.chapters || [], at = cs.reduce(function (a, c) { return Math.max(a, c.at || 0); }, m.at || 0);
-    return { id: m.id, title: m.title, type: m.type, cover: (m.cover && m.cover.indexOf("data:") === 0 && m.cover.length > 40000) ? "" : m.cover, rating: m.rating || 0, reads: m.reads || 0, n: cs.length || m.n || 0, at: at, genres: m.genres || [], tags: m.tags || [], alt: [m.titleEn, m.titleRu].filter(Boolean).join(" "), age: +m.age || 0, fresh: m.status === "Ongoing" && cs.some(function (c) { return Date.now() - (c.at || 0) < 2592e5; }) || !!m.fresh };
+    return { id: m.id, title: m.title, type: m.type, cover: (m.cover && m.cover.indexOf("data:") === 0 && m.cover.length > 40000) ? "" : m.cover, rating: m.rating || 0, reads: m.reads || 0, n: cs.length || m.n || 0, at: at, author: m.author || "", status: m.status || "", year: m.year || "", genres: m.genres || [], tags: m.tags || [], alt: [m.titleEn, m.titleRu].filter(Boolean).join(" "), age: +m.age || 0, fresh: m.status === "Ongoing" && cs.some(function (c) { return Date.now() - (c.at || 0) < 2592e5; }) || !!m.fresh };
   };
   var msg = function (t) { $("msg").textContent = t || ""; };
   function card(m) {
@@ -188,8 +188,8 @@
     return a;
   }
   function showGrid() {
-    var l = all.filter(function (m) { return (!gsel || m.genres.some(function (x) { return slug(x) === slug(gsel); })) && (!tsel || m.tags.some(function (x) { return slug(x) === slug(tsel); })) && (!qs || String(m.title + " " + m.alt + " " + m.tags.join(" ")).toLowerCase().indexOf(qs) > -1); });
-    $("gh").textContent = gsel ? "Janr: " + gsel : tsel ? "Teg: #" + tsel : "Mangalar";
+    var l = all.filter(function (m) { return flt.every(function (f) { var k = f[0], v = f[1]; if (k === "muallif") return String(m.author).toLowerCase().split(",").some(function (a) { return a.trim() === v; }); return String(k === "holat" ? m.status : k === "tur" ? m.type : m.year).toLowerCase() === v; }) && (!gsel || m.genres.some(function (x) { return slug(x) === slug(gsel); })) && (!tsel || m.tags.some(function (x) { return slug(x) === slug(tsel); })) && (!qs || String(m.title + " " + m.alt + " " + m.tags.join(" ")).toLowerCase().indexOf(qs) > -1); });
+    $("gh").textContent = gsel ? "Janr: " + gsel : tsel ? "Teg: #" + tsel : flt.length ? flt.map(function (f) { return f[0] + ": " + f[1]; }).join(", ") : "Mangalar";
     var g = $("grid"); g.innerHTML = ""; l.forEach(function (m, i) { g.appendChild(card(m)); if (i === 11) adSlot(g); });
     if (all.length) msg(l.length ? "" : "Hech narsa topilmadi");
   }
