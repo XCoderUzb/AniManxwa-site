@@ -34,7 +34,8 @@
   var A = window.APP, d = A.downloads || {}, ua = navigator.userAgent, $ = function (i) { return document.getElementById(i); };
   var android = /Android/i.test(ua), win = /Windows/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
   function btn(id, url) { if (url) { $(id).href = url; $(id).hidden = false; } }
-  btn("bA", d.android); btn("bW", d.windows); btn("bT", d.other);
+  btn("bA", d.android); btn("bW", d.windows); if (d.bot && (android || win)) { $("bT").textContent = "Telegram orqali yuklab olish"; btn("bT", d.bot + "?start=" + (android ? "Android" : "Windows") + "_Yuklab-Olish"); }
+  else btn("bT", d.other);
   var url = android ? d.android : win ? d.windows : "";
   if (url) {
     $("msg").textContent = (android ? "Android" : "Windows") + " uchun ilova yuklanmoqda...";
@@ -45,6 +46,5 @@
   }
 })();
 </script>
-<script src="/fasl.js" defer></script>
 </body>
 </html>

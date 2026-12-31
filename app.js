@@ -165,7 +165,7 @@
   var views = function (n) { n = n || 0; return n < 1 ? "" : " · 👁 " + (n < 1e3 ? n : n < 1e6 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(".0", "") + "K" : (n / 1e6).toFixed(1).replace(".0", "") + "M"); };
 
   // yuklab olish tugmalari
-  var dls = [["Android (APK)", d.android], ["Windows (.exe)", d.windows], ["Telegram kanal", d.other], ["iPhone (App Store)", d.ios]];
+  var dls = [["Android (APK)", d.android], ["Windows (.exe)", d.windows], (d.bot && (android || win)) ? ["Telegram orqali yuklab olish", d.bot + "?start=" + (android ? "Android" : "Windows") + "_Yuklab-Olish"] : ["Telegram kanal", d.other], ["iPhone (App Store)", d.ios]];
   $("dls").innerHTML = ""; dls.forEach(function (x) { if (!x[1]) return; var a = document.createElement("a"); a.className = "dl"; a.href = x[1]; a.textContent = "⬇ " + x[0]; $("dls").appendChild(a); });
 
   var norm = function (m) { // faqat kerakli maydonlar (kesh kichik bo'lsin)

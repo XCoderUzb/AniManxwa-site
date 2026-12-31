@@ -14,6 +14,7 @@ window.APP = {
     android: "https://github.com/XCoderUzb/AniManxwa-app/releases/download/android/AniManxwa.apk", // Releases dagi APK (Play Market havolasi keyin)
     ios: "",                                     // App Store (keyin)
     windows: "https://github.com/XCoderUzb/AniManxwa-app/releases/download/windows/AniManxwa-Setup.exe", // Windows o'rnatuvchi
+    bot: "https://t.me/AniManxwaBot",            // ilovani Telegram orqali yuklab olish
     other: "https://telegram.me/AniManxwaAppNews" // yangiliklar kanali (kompyuter va iPhone uchun)
   }
 };
